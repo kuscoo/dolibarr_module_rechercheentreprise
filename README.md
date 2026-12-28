@@ -1,50 +1,59 @@
-#### *Module Fetch Annuaires*
+# Recherche Entreprise pour [DOLIBARR ERP & CRM](https://www.dolibarr.org)
 
-## Recherche Entreprises (Insee)
+## Caractéristiques
+Module permettant de rechercher une entreprise ou une association française depuis la fiche tiers, puis de préremplir celle-ci :
+- Recherche par nom, adresse, SIREN ou SIRET, à la création ou à la modification d'un tiers
+- Recherche autour d'un point, à partir de coordonnées GPS et d'un rayon
+- Filtres : département ou code postal, entreprises en activité, secteur d'activité, tranche d'effectif, association, entrepreneur individuel, collectivité territoriale, entrepreneur de spectacle
+- Préremplissage de la fiche tiers : nom, nom alternatif, adresse, code postal, ville, département, SIREN, SIRET et code NAF
+- Génération du numéro de TVA intracommunautaire (France uniquement) et vérification auprès du service européen VIES
+- Liens vers l'avis de situation de l'Insee, la fiche de l'INPI et Google Maps
+- Aucune clé d'API ni inscription nécessaire
 
-L’API ["Recherche d’entreprises"](https://api.gouv.fr/les-api/api-recherche-entreprises) permet de trouver une entreprise française.
-Celle-ci se base sur plusieurs jeux de données ouverts :
-- Base Sirene des entreprises (Insee)
-- Répertoire national des élus (Ministère de l'Intérieur)
-- Liste des entreprises RGE (ADEME)
-- Déclarations des entrepreneurs de spectacles vivants (Ministère de la Culture)
+## Installation
+Copiez les fichiers du module dans le dossier `custom/rechercheentreprise` de votre Dolibarr, puis activez le module depuis `Accueil > Configuration > Modules/Applications`.
 
->## Avantages
+Le dossier doit s'appeler exactement `rechercheentreprise` et se trouver dans `/custom/`, à la racine du site : ce chemin est inscrit dans les fichiers JavaScript.
 
->Contrairement à l'API Sirene, Recherche Entreprises est accessible sans authentification, permettant ainsi un accès direct sans interroger le serveur Dolibarr.
+Si le module Fetch Annuaires est installé, il est désactivé automatiquement à l'activation de celui-ci : les deux ne peuvent pas fonctionner ensemble. Ses réglages ne sont pas repris.
 
->## Limitations
+## Configuration
+La page de configuration du module permet de choisir :
+- le nombre d'entreprises affichées par page
+- le nombre d'établissements affichés par entreprise
+- la recherche limitée ou non aux entreprises en activité
+- le rayon de recherche autour d'un point GPS (50 km maximum)
 
->### 7 requêtes par seconde / IP
+## Limites
+- La recherche ne porte que sur les entreprises et associations françaises.
+- L'API est limitée à 7 requêtes par seconde et par adresse IP. Le module ne contrôle pas cette limite, qui peut être atteinte si de nombreux utilisateurs partagent la même connexion.
+- L'API ne donne pas accès à toute la base Sirene : la liste des établissements d'une entreprise peut être incomplète.
 
->Dans la grande majorité des situations, cette limite ne pose généralement aucun problème.
-Cependant, il est important de noter que celle-ci peut être atteinte en cas d'un grand nombre d'utilisateurs, exposant ainsi le risque d'une éventuelle mise sur liste noire.
-En raison de sa structure, Fetch Annuaires ne dispose pas du moyen de contrôler cette limite.
+## Données utilisées
+Les recherches sont envoyées par le navigateur de l'utilisateur à l'[API Recherche d'entreprises](https://www.data.gouv.fr/dataservices/api-recherche-dentreprises/), qui s'appuie notamment sur la base Sirene de l'Insee. La vérification des numéros de TVA passe par le serveur Dolibarr, qui interroge le service VIES de la Commission européenne.
 
->### Recherches
+- API Recherche d'entreprises : [Licence Ouverte etalab-2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md)
+- INPI : [conditions générales d'utilisation](https://data.inpi.fr/content/editorial/cgu)
 
->Cette API ne permet pas l'accès aux données complètes de la base Sirene. Son utilisation se limite à la recherche d'une entreprise par sa dénomination et/ou son adresse.
-Par conséquent, il n'est pas envisageable d'obtenir la liste complète des établissements d'une entreprise.
+Ce module n'est pas un service officiel et n'est affilié ni à l'Insee, ni à l'INPI, ni à l'État.
 
+## Nous soutenir
+Nous avons consacré du temps bénévole pour créer un module utile à tous. Si vous souhaitez soutenir notre association et nous aider à développer de nouveaux modules, n’hésitez pas à nous encourager :
+[Faire un don à l'association disQutons](https://disqutons.fr/url/don)
 
+## Traductions/Translations
+Le module est disponible en français et en anglais. La fenêtre de recherche n'existe qu'en français. Les traductions peuvent être complétées manuellement en éditant les fichiers du répertoire `langs`.
+The module is available in French and English. The search window is in French only. Translations can be completed manually by editing files in the `langs` directory.
 
+## Améliorer le module
+Si vous souhaitez participer à l'amélioration de ce module, n'hésitez pas à rejoindre le [projet sur GitHub](https://github.com/disQutons/dolibarr_module_rechercheentreprise)
 
+En cas de bug ou si vous avez des propositions d'amélioration, n'hésitez pas à [créer une nouvelle issue](https://github.com/disQutons/dolibarr_module_rechercheentreprise/issues)
 
-## INPI
+Les fichiers de `js/dist/` sont compilés et minifiés avec webpack. Leurs sources ne sont pas encore disponibles dans ce dépôt.
 
-Via la fiche de l'entreprise, vous avez la possibilité de consulter le site de l'[Institut National de la Propriété Industrielle](https://data.inpi.fr). Les informations les plus récentes relatives à l'entreprise sont accessibles via les observations situées en bas de page.
+## Crédits
+Ce module est basé sur [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) 1.3, créé par Herm Bru. Il est modifié par disQutons depuis le 28 décembre 2026 ; les changements sont listés dans le fichier `ChangeLog.md`.
 
-
-
-### Conditions générales d'utilisation
-
-Recherche Entreprises - [licence etalab-2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md)<br>
-INPI - [Conditions générales d'utilisation](https://data.inpi.fr/content/editorial/cgu)
-
-### Licence Fetch Annuaires
-
-GPLv3. [See file COPYING for more information](../custom/fetchannuaires/COPYING).
-
-### Contact
-
-Herm Bru - https://sourceforge.net/projects/fetch-annuaires/
+## Licences
+Le module est sous la licence [GPLv3 (GNU/GPL v3)](https://www.gnu.org/licenses/gpl-3.0.html) ou ultérieure, comme le module d'origine. Voir le fichier `COPYING`.

@@ -19,9 +19,9 @@
  */
 
 /**
- *	\file       fetchannuaires/fetchannuairesindex.php
- *	\ingroup    fetchannuaires
- *	\brief      Home page of fetchannuaires top menu
+ *	\file       rechercheentreprise/rechercheentrepriseindex.php
+ *	\ingroup    rechercheentreprise
+ *	\brief      Home page of rechercheentreprise top menu
  */
 
 // Load Dolibarr environment
@@ -58,7 +58,7 @@ if (!$res) {
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.formfile.class.php';
 
 // Load translation files required by the page
-$langs->loadLangs(array("fetchannuaires@fetchannuaires"));
+$langs->loadLangs(array("rechercheentreprise@rechercheentreprise"));
 
 $action = GETPOST('action', 'aZ09');
 
@@ -75,13 +75,13 @@ if (isset($user->socid) && $user->socid > 0) {
 // Security check (enable the most restrictive one)
 //if ($user->socid > 0) accessforbidden();
 //if ($user->socid > 0) $socid = $user->socid;
-//if (!isModEnabled('fetchannuaires')) {
+//if (!isModEnabled('rechercheentreprise')) {
 //	accessforbidden('Module not enabled');
 //}
-//if (! $user->hasRight('fetchannuaires', 'myobject', 'read')) {
+//if (! $user->hasRight('rechercheentreprise', 'myobject', 'read')) {
 //	accessforbidden();
 //}
-//restrictedArea($user, 'fetchannuaires', 0, 'fetchannuaires_myobject', 'myobject', '', 'rowid');
+//restrictedArea($user, 'rechercheentreprise', 0, 'rechercheentreprise_myobject', 'myobject', '', 'rowid');
 //if (empty($user->admin)) {
 //	accessforbidden('Must be admin');
 //}
@@ -101,16 +101,16 @@ if (isset($user->socid) && $user->socid > 0) {
 $form = new Form($db);
 $formfile = new FormFile($db);
 
-llxHeader("", $langs->trans("FetchAnnuairesArea"));
+llxHeader("", $langs->trans("RechercheEntrepriseArea"));
 
-print load_fiche_titre($langs->trans("FetchAnnuairesArea"), '', 'fetchannuaires.png@fetchannuaires');
+print load_fiche_titre($langs->trans("RechercheEntrepriseArea"), '', 'rechercheentreprise.png@rechercheentreprise');
 
 print '<div class="fichecenter"><div class="fichethirdleft">';
 
 
 /* BEGIN MODULEBUILDER DRAFT MYOBJECT
 // Draft MyObject
-if (isModEnabled('fetchannuaires') && $user->rights->fetchannuaires->read)
+if (isModEnabled('rechercheentreprise') && $user->rights->rechercheentreprise->read)
 {
 	$langs->load("orders");
 
@@ -191,10 +191,10 @@ $max = $conf->global->MAIN_SIZE_SHORTLIST_LIMIT;
 
 /* BEGIN MODULEBUILDER LASTMODIFIED MYOBJECT
 // Last modified myobject
-if (isModEnabled('fetchannuaires') && $user->rights->fetchannuaires->read)
+if (isModEnabled('rechercheentreprise') && $user->rights->rechercheentreprise->read)
 {
 	$sql = "SELECT s.rowid, s.ref, s.label, s.date_creation, s.tms";
-	$sql.= " FROM ".MAIN_DB_PREFIX."fetchannuaires_myobject as s";
+	$sql.= " FROM ".MAIN_DB_PREFIX."rechercheentreprise_myobject as s";
 	//if (! $user->rights->societe->client->voir && ! $socid) $sql.= ", ".MAIN_DB_PREFIX."societe_commerciaux as sc";
 	$sql.= " WHERE s.entity IN (".getEntity($myobjectstatic->element).")";
 	//if (! $user->rights->societe->client->voir && ! $socid) $sql.= " AND s.rowid = sc.fk_soc AND sc.fk_user = ".((int) $user->id);

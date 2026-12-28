@@ -17,9 +17,9 @@
  */
 
 /**
- * \file    fetchannuaires/admin/about.php
- * \ingroup fetchannuaires
- * \brief   About page of module FetchAnnuaires.
+ * \file    rechercheentreprise/admin/about.php
+ * \ingroup rechercheentreprise
+ * \brief   About page of module RechercheEntreprise.
  */
 
 // Load Dolibarr environment
@@ -53,10 +53,10 @@ if (!$res) {
 // Libraries
 require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/core/lib/functions2.lib.php';
-require_once '../lib/fetchannuaires.lib.php';
+require_once '../lib/rechercheentreprise.lib.php';
 
 // Translations
-$langs->loadLangs(array("errors", "admin", "fetchannuaires@fetchannuaires"));
+$langs->loadLangs(array("errors", "admin", "rechercheentreprise@rechercheentreprise"));
 
 // Access control
 if (!$user->admin) {
@@ -82,7 +82,7 @@ $backtopage = GETPOST('backtopage', 'alpha');
 $form = new Form($db);
 
 $help_url = '';
-$page_name = "FetchAnnuairesAbout";
+$page_name = "RechercheEntrepriseAbout";
 
 llxHeader('', $langs->trans($page_name), $help_url);
 
@@ -92,11 +92,11 @@ $linkback = '<a href="'.($backtopage ? $backtopage : DOL_URL_ROOT.'/admin/module
 print load_fiche_titre($langs->trans($page_name), $linkback, 'title_setup');
 
 // Configuration header
-$head = fetchannuairesAdminPrepareHead();
-print dol_get_fiche_head($head, 'about', $langs->trans($page_name), 0, 'fetchannuaires@fetchannuaires');
+$head = rechercheentrepriseAdminPrepareHead();
+print dol_get_fiche_head($head, 'about', $langs->trans($page_name), 0, 'rechercheentreprise@rechercheentreprise');
 
-dol_include_once('/fetchannuaires/core/modules/modFetchAnnuaires.class.php');
-$tmpmodule = new modFetchAnnuaires($db);
+dol_include_once('/rechercheentreprise/core/modules/modRechercheEntreprise.class.php');
+$tmpmodule = new modRechercheEntreprise($db);
 print $tmpmodule->getDescLong();
 
 // Page end

@@ -364,14 +364,14 @@ class FormSetup
 
 		/*
 		 * Exemple from old module builder setup page
-		 * 	// 'FETCHANNUAIRES_MYPARAM1'=>array('type'=>'string', 'css'=>'minwidth500' ,'enabled'=>1),
-			// 'FETCHANNUAIRES_MYPARAM2'=>array('type'=>'textarea','enabled'=>1),
-			//'FETCHANNUAIRES_MYPARAM3'=>array('type'=>'category:'.Categorie::TYPE_CUSTOMER, 'enabled'=>1),
-			//'FETCHANNUAIRES_MYPARAM4'=>array('type'=>'emailtemplate:thirdparty', 'enabled'=>1),
-			//'FETCHANNUAIRES_MYPARAM5'=>array('type'=>'yesno', 'enabled'=>1),
-			//'FETCHANNUAIRES_MYPARAM5'=>array('type'=>'thirdparty_type', 'enabled'=>1),
-			//'FETCHANNUAIRES_MYPARAM6'=>array('type'=>'securekey', 'enabled'=>1),
-			//'FETCHANNUAIRES_MYPARAM7'=>array('type'=>'product', 'enabled'=>1),
+		 * 	// 'RECHERCHEENTREPRISE_MYPARAM1'=>array('type'=>'string', 'css'=>'minwidth500' ,'enabled'=>1),
+			// 'RECHERCHEENTREPRISE_MYPARAM2'=>array('type'=>'textarea','enabled'=>1),
+			//'RECHERCHEENTREPRISE_MYPARAM3'=>array('type'=>'category:'.Categorie::TYPE_CUSTOMER, 'enabled'=>1),
+			//'RECHERCHEENTREPRISE_MYPARAM4'=>array('type'=>'emailtemplate:thirdparty', 'enabled'=>1),
+			//'RECHERCHEENTREPRISE_MYPARAM5'=>array('type'=>'yesno', 'enabled'=>1),
+			//'RECHERCHEENTREPRISE_MYPARAM5'=>array('type'=>'thirdparty_type', 'enabled'=>1),
+			//'RECHERCHEENTREPRISE_MYPARAM6'=>array('type'=>'securekey', 'enabled'=>1),
+			//'RECHERCHEENTREPRISE_MYPARAM7'=>array('type'=>'product', 'enabled'=>1),
 		 */
 
 		$item = new FormSetupItem($confKey);

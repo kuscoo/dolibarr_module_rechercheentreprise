@@ -17,8 +17,8 @@
  */
 
 /**
- * \file    test/phpunit/FetchAnnuairesFunctionalTest.php
- * \ingroup fetchannuaires
+ * \file    test/phpunit/RechercheEntrepriseFunctionalTest.php
+ * \ingroup rechercheentreprise
  * \brief   Example Selenium test.
  *
  * Put detailed description here.
@@ -29,7 +29,7 @@ namespace test\functional;
 use PHPUnit_Extensions_Selenium2TestCase_WebDriverException;
 
 /**
- * Class FetchAnnuairesFunctionalTest
+ * Class RechercheEntrepriseFunctionalTest
  *
  * Requires chromedriver for Google Chrome
  * Requires geckodriver for Mozilla Firefox
@@ -39,9 +39,9 @@ use PHPUnit_Extensions_Selenium2TestCase_WebDriverException;
  * @todo Windows support (IE, Google Chrome, Mozilla Firefox, Safari)
  * @todo OSX support (Safari, Google Chrome, Mozilla Firefox)
  *
- * @package Testfetchannuaires
+ * @package Testrechercheentreprise
  */
-class FetchAnnuairesFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
+class RechercheEntrepriseFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
 {
 	// TODO: move to a global configuration file?
 	/** @var string Base URL of the webserver under test */
@@ -176,12 +176,12 @@ class FetchAnnuairesFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
 		$module_status_image = $this->byXPath($module_status_image_path);
 		if (strstr($module_status_image->attribute('src'), 'switch_off.png')) {
 			// Enable the module
-			$this->byHref('modFetchAnnuaires')->click();
+			$this->byHref('modRechercheEntreprise')->click();
 		} else {
 			// Disable the module
-			$this->byHref('modFetchAnnuaires')->click();
+			$this->byHref('modRechercheEntreprise')->click();
 			// Reenable the module
-			$this->byHref('modFetchAnnuaires')->click();
+			$this->byHref('modRechercheEntreprise')->click();
 		}
 		// Page reloaded, we need a new Xpath
 		$module_status_image = $this->byXPath($module_status_image_path);
@@ -196,9 +196,9 @@ class FetchAnnuairesFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
 	 */
 	public function testConfigurationPage()
 	{
-		$this->url('/custom/fetchannuaires/admin/setup.php');
+		$this->url('/custom/rechercheentreprise/admin/setup.php');
 		$this->authenticate();
-		return $this->assertContains('fetchannuaires/admin/setup.php', $this->url(), 'Configuration page');
+		return $this->assertContains('rechercheentreprise/admin/setup.php', $this->url(), 'Configuration page');
 	}
 
 	/**
@@ -209,9 +209,9 @@ class FetchAnnuairesFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
 	 */
 	public function testAboutPage()
 	{
-		$this->url('/custom/fetchannuaires/admin/about.php');
+		$this->url('/custom/rechercheentreprise/admin/about.php');
 		$this->authenticate();
-		return $this->assertContains('fetchannuaires/admin/about.php', $this->url(), 'About page');
+		return $this->assertContains('rechercheentreprise/admin/about.php', $this->url(), 'About page');
 	}
 
 	/**
@@ -222,7 +222,7 @@ class FetchAnnuairesFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
 	 */
 	public function testAboutPageRendersMarkdownReadme()
 	{
-		$this->url('/custom/fetchannuaires/admin/about.php');
+		$this->url('/custom/rechercheentreprise/admin/about.php');
 		$this->authenticate();
 		return $this->assertEquals(
 			'Dolibarr Module Template (aka My Module)',
@@ -241,7 +241,7 @@ class FetchAnnuairesFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
 	{
 		$this->url('/admin/boxes.php');
 		$this->authenticate();
-		return $this->assertContains('fetchannuaireswidget1', $this->source(), "Box enabled");
+		return $this->assertContains('rechercheentreprisewidget1', $this->source(), "Box enabled");
 	}
 
 	/**
@@ -255,7 +255,7 @@ class FetchAnnuairesFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
 		$this->url('/admin/triggers.php');
 		$this->authenticate();
 		return $this->assertContains(
-			'interface_99_modFetchAnnuaires_FetchAnnuairesTriggers.class.php',
+			'interface_99_modRechercheEntreprise_RechercheEntrepriseTriggers.class.php',
 			$this->byTag('body')->text(),
 			"Trigger declared"
 		);
@@ -273,7 +273,7 @@ class FetchAnnuairesFunctionalTest extends \PHPUnit_Extensions_Selenium2TestCase
 		$this->authenticate();
 		return $this->assertContains(
 			'tick.png',
-			$this->byXPath('//td[text()="interface_99_modFetchAnnuaires_MyTrigger.class.php"]/following::img')->attribute('src'),
+			$this->byXPath('//td[text()="interface_99_modRechercheEntreprise_MyTrigger.class.php"]/following::img')->attribute('src'),
 			"Trigger enabled"
 		);
 	}

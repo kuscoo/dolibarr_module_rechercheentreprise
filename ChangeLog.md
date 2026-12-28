@@ -1,4 +1,13 @@
-# CHANGELOG FETCHANNUAIRES FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
+# CHANGELOG MODULE RECHERCHEENTREPRISE FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
+
+## 1.0
+
+- Fork of Fetch Annuaires 1.3 by Herm Bru (2026-12-28).
+- Rename the module to RechercheEntreprise: folder, classes, constants, language files and paths used by the JavaScript files.
+- New module number (173333), publisher and "Modules disQutons" family.
+- Declare the conflict with the original Fetch Annuaires module.
+
+# CHANGELOG OF THE ORIGINAL MODULE (FETCH ANNUAIRES)
 
 ## 1.3
 

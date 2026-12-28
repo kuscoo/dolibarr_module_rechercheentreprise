@@ -17,9 +17,9 @@
  */
 
 /**
- * \file    fetchannuaires/admin/setup.php
- * \ingroup fetchannuaires
- * \brief   FetchAnnuaires setup page.
+ * \file    rechercheentreprise/admin/setup.php
+ * \ingroup rechercheentreprise
+ * \brief   RechercheEntreprise setup page.
  */
 
 // Load Dolibarr environment
@@ -54,14 +54,14 @@ global $langs, $user;
 
 // Libraries
 require_once DOL_DOCUMENT_ROOT."/core/lib/admin.lib.php";
-require_once '../lib/fetchannuaires.lib.php';
+require_once '../lib/rechercheentreprise.lib.php';
 //require_once "../class/myclass.class.php";
 
 // Translations
-$langs->loadLangs(array("admin", "fetchannuaires@fetchannuaires"));
+$langs->loadLangs(array("admin", "rechercheentreprise@rechercheentreprise"));
 
 // Initialize technical object to manage hooks of page. Note that conf->hooks_modules contains array of hook context
-$hookmanager->initHooks(array('fetchannuairessetup', 'globalsetup'));
+$hookmanager->initHooks(array('rechercheentreprisesetup', 'globalsetup'));
 
 // Access control
 if (!$user->admin) {
@@ -97,17 +97,17 @@ if (!class_exists('FormSetup')) {
 $formSetup = new FormSetup($db);
 
 //choix API SOCIETE
-$item = $formSetup->newItem('FETCHANNUAIRES_ANNUAIRE_ID');
+$item = $formSetup->newItem('RECHERCHEENTREPRISE_ANNUAIRE_ID');
 
 //$item->fieldAttr['disabled'] = 'true';
 $TField = array(
 	'0' => 'Recherche Entreprises (Insee)',
 );
 $item->setAsSelect($TField);
-//$item->helpText = $langs->transnoentities('FETCHANNUAIRES_MYPARAM8');
+//$item->helpText = $langs->transnoentities('RECHERCHEENTREPRISE_MYPARAM8');
 
 //Nombre de resultats par page
-$item = $formSetup->newItem('FETCHANNUAIRES_NB_BY_PAGE');
+$item = $formSetup->newItem('RECHERCHEENTREPRISE_NB_BY_PAGE');
 $TField = array(
 	'1' => '1',
 	'2' => '2',
@@ -123,7 +123,7 @@ $TField = array(
 	'25' => '25',
 );
 $item->setAsSelect($TField);
-//$item->helpText = $langs->transnoentities('FETCHANNUAIRES_MYPARAM8');
+//$item->helpText = $langs->transnoentities('RECHERCHEENTREPRISE_MYPARAM8');
 
 //options API Recherche Entreprise
 //$formSetup->newItem('OPTIONS_RECHERCHE_ENTREPRISES')->setAsTitle();
@@ -133,7 +133,7 @@ $item->setAsSelect($TField);
 
 // force l'affichage du siege
 
-// $item = $formSetup->newItem('FETCHANNUAIRES_FORCE_AFFICHAGE_SIEGE');
+// $item = $formSetup->newItem('RECHERCHEENTREPRISE_FORCE_AFFICHAGE_SIEGE');
 // $TField = array(
 // 	'0' => 'non',
 // 	'1' => 'oui',
@@ -141,7 +141,7 @@ $item->setAsSelect($TField);
 // $item->setAsSelect($TField);
 
 //Nombre d'etablissement par societe (recherche entreprise uniquement)
-$item = $formSetup->newItem('FETCHANNUAIRES_NB_ETABLISSEMENT');
+$item = $formSetup->newItem('RECHERCHEENTREPRISE_NB_ETABLISSEMENT');
 $TField = array(
 	'1' => '1',
 	'2' => '2',
@@ -159,17 +159,17 @@ $TField = array(
 	'100' => '100',
 );
 $item->setAsSelect($TField);
-//$item->helpText = $langs->transnoentities('FETCHANNUAIRES_MYPARAM8');
+//$item->helpText = $langs->transnoentities('RECHERCHEENTREPRISE_MYPARAM8');
 
 // Seulement les entreprises en activité + Masque les etablissements fermés
-$item = $formSetup->newItem('FETCHANNUAIRES_ACTIF_ONLY');
+$item = $formSetup->newItem('RECHERCHEENTREPRISE_ACTIF_ONLY');
 $TField = array(
  	'0' => $langs->trans('no'),
  	'1' => $langs->trans('yes'),
 );
 $item->setAsSelect($TField);
 
-$item = $formSetup->newItem('FETCHANNUAIRES_RADIUS');
+$item = $formSetup->newItem('RECHERCHEENTREPRISE_RADIUS');
 // $item->fieldAttr['type'] = 'number';
 $item->fieldAttr = array(
 	'type' => 'number',
@@ -196,7 +196,7 @@ $item->fieldAttr = array(
 // $formSetup->newItem('OPTIONS_SIRENE')->setAsTitle();
 
 //JETON SIRENE
-// $item = $formSetup->newItem('FETCHANNUAIRES_JETON_SIRENE');
+// $item = $formSetup->newItem('RECHERCHEENTREPRISE_JETON_SIRENE');
 // $item->fieldAttr['hidden'] = 'true';
 
 //$item->defaultFieldValue = 'defaul2t value';
@@ -205,33 +205,33 @@ $item->fieldAttr = array(
 // $item->fieldOverride = (empty($_SERVER['HTTPS']) ? 'http://' : 'https://') . $_SERVER['HTTP_HOST'];
 // $item->cssClass = 'minwidth500';
 
-// // Setup conf FETCHANNUAIRES_MYPARAM1 as a simple string input
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM1 as a simple string input
 
 
-// // Setup conf FETCHANNUAIRES_MYPARAM2 as a simple textarea input but we replace the text of field title
-// $item = $formSetup->newItem('FETCHANNUAIRES_MYPARAM2');
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM2 as a simple textarea input but we replace the text of field title
+// $item = $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM2');
 // $item->nameText = $item->getNameText().' <b>more html text</b> <input id="eee" value="dddd"> ';
 
-// // Setup conf FETCHANNUAIRES_MYPARAM3
-// $item = $formSetup->newItem('FETCHANNUAIRES_MYPARAM3');
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM3
+// $item = $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM3');
 // $item->setAsThirdpartyType();
 
-// // Setup conf FETCHANNUAIRES_MYPARAM4 : exemple of quick define write style
-// $formSetup->newItem('FETCHANNUAIRES_MYPARAM4')->setAsYesNo();
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM4 : exemple of quick define write style
+// $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM4')->setAsYesNo();
 
-// // Setup conf FETCHANNUAIRES_MYPARAM5
-// $formSetup->newItem('FETCHANNUAIRES_MYPARAM5')->setAsEmailTemplate('thirdparty');
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM5
+// $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM5')->setAsEmailTemplate('thirdparty');
 
-// // Setup conf FETCHANNUAIRES_MYPARAM6
-// $formSetup->newItem('FETCHANNUAIRES_MYPARAM6')->setAsSecureKey()->enabled = 0; // disabled
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM6
+// $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM6')->setAsSecureKey()->enabled = 0; // disabled
 
-// // Setup conf FETCHANNUAIRES_MYPARAM7
-// $formSetup->newItem('FETCHANNUAIRES_MYPARAM7')->setAsProduct();
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM7
+// $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM7')->setAsProduct();
 
 // $formSetup->newItem('Title')->setAsTitle();
 
-// // Setup conf FETCHANNUAIRES_MYPARAM8
-// $item = $formSetup->newItem('FETCHANNUAIRES_MYPARAM8');
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM8
+// $item = $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM8');
 // $TField = array(
 // 	'test01' => $langs->trans('test01'),
 // 	'test02' => $langs->trans('test02'),
@@ -241,15 +241,15 @@ $item->fieldAttr = array(
 // 	'test06' => $langs->trans('test06'),
 // );
 // $item->setAsMultiSelect($TField);
-// $item->helpText = $langs->transnoentities('FETCHANNUAIRES_MYPARAM8');
+// $item->helpText = $langs->transnoentities('RECHERCHEENTREPRISE_MYPARAM8');
 
 
-// // Setup conf FETCHANNUAIRES_MYPARAM9
-// $formSetup->newItem('FETCHANNUAIRES_MYPARAM9')->setAsSelect($TField);
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM9
+// $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM9')->setAsSelect($TField);
 
 
-// // Setup conf FETCHANNUAIRES_MYPARAM10
-// $item = $formSetup->newItem('FETCHANNUAIRES_MYPARAM10');
+// // Setup conf RECHERCHEENTREPRISE_MYPARAM10
+// $item = $formSetup->newItem('RECHERCHEENTREPRISE_MYPARAM10');
 // $item->setAsColor();
 // $item->defaultFieldValue = '#FF0000';
 // $item->nameText = $item->getNameText().' more html text ';
@@ -306,7 +306,7 @@ if ($action == 'updateMask') {
 	$file = ''; $classname = ''; $filefound = 0;
 	$dirmodels = array_merge(array('/'), (array) $conf->modules_parts['models']);
 	foreach ($dirmodels as $reldir) {
-		$file = dol_buildpath($reldir."core/modules/fetchannuaires/doc/pdf_".$modele."_".strtolower($tmpobjectkey).".modules.php", 0);
+		$file = dol_buildpath($reldir."core/modules/rechercheentreprise/doc/pdf_".$modele."_".strtolower($tmpobjectkey).".modules.php", 0);
 		if (file_exists($file)) {
 			$filefound = 1;
 			$classname = "pdf_".$modele."_".strtolower($tmpobjectkey);
@@ -320,7 +320,7 @@ if ($action == 'updateMask') {
 		$module = new $classname($db);
 
 		if ($module->write_file($tmpobject, $langs) > 0) {
-			header("Location: ".DOL_URL_ROOT."/document.php?modulepart=fetchannuaires-".strtolower($tmpobjectkey)."&file=SPECIMEN.pdf");
+			header("Location: ".DOL_URL_ROOT."/document.php?modulepart=rechercheentreprise-".strtolower($tmpobjectkey)."&file=SPECIMEN.pdf");
 			return;
 		} else {
 			setEventMessages($module->error, null, 'errors');
@@ -334,7 +334,7 @@ if ($action == 'updateMask') {
 	// TODO Check if numbering module chosen can be activated by calling method canBeActivated
 	$tmpobjectkey = GETPOST('object');
 	if (!empty($tmpobjectkey)) {
-		$constforval = 'FETCHANNUAIRES_'.strtoupper($tmpobjectkey)."_ADDON";
+		$constforval = 'RECHERCHEENTREPRISE_'.strtoupper($tmpobjectkey)."_ADDON";
 		dolibarr_set_const($db, $constforval, $value, 'chaine', 0, '', $conf->entity);
 	}
 } elseif ($action == 'set') {
@@ -345,7 +345,7 @@ if ($action == 'updateMask') {
 	if ($ret > 0) {
 		$tmpobjectkey = GETPOST('object');
 		if (!empty($tmpobjectkey)) {
-			$constforval = 'FETCHANNUAIRES_'.strtoupper($tmpobjectkey).'_ADDON_PDF';
+			$constforval = 'RECHERCHEENTREPRISE_'.strtoupper($tmpobjectkey).'_ADDON_PDF';
 			if ($conf->global->$constforval == "$value") {
 				dolibarr_del_const($db, $constforval, $conf->entity);
 			}
@@ -355,7 +355,7 @@ if ($action == 'updateMask') {
 	// Set or unset default model
 	$tmpobjectkey = GETPOST('object');
 	if (!empty($tmpobjectkey)) {
-		$constforval = 'FETCHANNUAIRES_'.strtoupper($tmpobjectkey).'_ADDON_PDF';
+		$constforval = 'RECHERCHEENTREPRISE_'.strtoupper($tmpobjectkey).'_ADDON_PDF';
 		if (dolibarr_set_const($db, $constforval, $value, 'chaine', 0, '', $conf->entity)) {
 			// The constant that was read before the new set
 			// We therefore requires a variable to have a coherent view
@@ -371,7 +371,7 @@ if ($action == 'updateMask') {
 } elseif ($action == 'unsetdoc') {
 	$tmpobjectkey = GETPOST('object');
 	if (!empty($tmpobjectkey)) {
-		$constforval = 'FETCHANNUAIRES_'.strtoupper($tmpobjectkey).'_ADDON_PDF';
+		$constforval = 'RECHERCHEENTREPRISE_'.strtoupper($tmpobjectkey).'_ADDON_PDF';
 		dolibarr_del_const($db, $constforval, $conf->entity);
 	}
 }
@@ -384,7 +384,7 @@ if ($action == 'updateMask') {
 
 $form = new Form($db);
 $help_url = '';
-$page_name = "FetchAnnuairesSetup";
+$page_name = "RechercheEntrepriseSetup";
 
 llxHeader('', $langs->trans($page_name), $help_url);
 
@@ -394,11 +394,11 @@ $linkback = '<a href="'.($backtopage ? $backtopage : DOL_URL_ROOT.'/admin/module
 print load_fiche_titre($langs->trans($page_name), $linkback, 'title_setup');
 
 // Configuration header
-$head = fetchannuairesAdminPrepareHead();
-print dol_get_fiche_head($head, 'settings', $langs->trans($page_name), -1, "fetchannuaires@fetchannuaires");
+$head = rechercheentrepriseAdminPrepareHead();
+print dol_get_fiche_head($head, 'settings', $langs->trans($page_name), -1, "rechercheentreprise@rechercheentreprise");
 
 // Setup page goes here
-//echo '<span class="opacitymedium">'.$langs->trans("FetchAnnuairesSetupPage").'</span><br><br>';
+//echo '<span class="opacitymedium">'.$langs->trans("RechercheEntrepriseSetupPage").'</span><br><br>';
 
 
 if (1 == 1) {//if ($action == 'edit') {
@@ -414,7 +414,7 @@ if (1 == 1) {//if ($action == 'edit') {
 }
 
 
-$moduledir = 'fetchannuaires';
+$moduledir = 'rechercheentreprise';
 $myTmpObjects = array();
 // TODO Scan list of objects
 $myTmpObjects['myobject'] = array('label'=>'MyObject', 'includerefgeneration'=>0, 'includedocgeneration'=>0);
@@ -487,7 +487,7 @@ foreach ($myTmpObjects as $myTmpObjectKey => $myTmpObjectArray) {
 								print '</td>'."\n";
 
 								print '<td class="center">';
-								$constforvar = 'FETCHANNUAIRES_'.strtoupper($myTmpObjectKey).'_ADDON';
+								$constforvar = 'RECHERCHEENTREPRISE_'.strtoupper($myTmpObjectKey).'_ADDON';
 								if (getDolGlobalString($constforvar) == $file) {
 									print img_picto($langs->trans("Activated"), 'switch_on');
 								} else {
@@ -629,7 +629,7 @@ foreach ($myTmpObjects as $myTmpObjectKey => $myTmpObjectArray) {
 
 										// Default
 										print '<td class="center">';
-										$constforvar = 'FETCHANNUAIRES_'.strtoupper($myTmpObjectKey).'_ADDON_PDF';
+										$constforvar = 'RECHERCHEENTREPRISE_'.strtoupper($myTmpObjectKey).'_ADDON_PDF';
 										if (getDolGlobalString($constforvar) == $name) {
 											//print img_picto($langs->trans("Default"), 'on');
 											// Even if choice is the default value, we allow to disable it. Replace this with previous line if you need to disable unset

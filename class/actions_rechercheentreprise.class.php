@@ -16,17 +16,17 @@
  */
 
 /**
- * \file    fetchannuaires/class/actions_fetchannuaires.class.php
- * \ingroup fetchannuaires
+ * \file    rechercheentreprise/class/actions_rechercheentreprise.class.php
+ * \ingroup rechercheentreprise
  * \brief   Example hook overload.
  *
  * Put detailed description here.
  */
 
 /**
- * Class ActionsFetchAnnuaires
+ * Class ActionsRechercheEntreprise
  */
-class ActionsFetchAnnuaires
+class ActionsRechercheEntreprise
 {
 	/**
 	 * @var DoliDB Database handler.
@@ -71,7 +71,7 @@ class ActionsFetchAnnuaires
 	{
 		global $conf;
 		//pathJS "dist/" or "" (webpack production in "dist/" [js & css])
-		$this->pathJS = $conf->global->MAIN_MODULE_FETCHANNUAIRES_PATHJS;
+		$this->pathJS = $conf->global->MAIN_MODULE_RECHERCHEENTREPRISE_PATHJS;
 		$this->db = $db;
 	}
 
@@ -101,12 +101,12 @@ class ActionsFetchAnnuaires
 		if ( $parameters['currentcontext'] == 'thirdpartycard' && in_array($action, ['create', 'edit', 'update'], true)) {
 		
 			print '<fieldset id="fetch_annuaires_conf" hidden>';
-			print '<input id="FETCHANNUAIRES_ANNUAIRE_ID" value="'. $conf->global->FETCHANNUAIRES_ANNUAIRE_ID.'">' ;
-			print '<input id="FETCHANNUAIRES_NB_BY_PAGE" value="'. $conf->global->FETCHANNUAIRES_NB_BY_PAGE.'">' ;
-			print '<input id="FETCHANNUAIRES_NB_ETABLISSEMENT" value="'. $conf->global->FETCHANNUAIRES_NB_ETABLISSEMENT.'">' ;
-			print '<input id="FETCHANNUAIRES_ACTIF_ONLY" value="'. $conf->global->FETCHANNUAIRES_ACTIF_ONLY.'">';
-			print '<input id="FETCHANNUAIRES_RADIUS" value="'. $conf->global->FETCHANNUAIRES_RADIUS.'">';
-			print '<script type="module" src="../custom/fetchannuaires/js/' . $this->pathJS . 'doli_annuaires.js"></script>';
+			print '<input id="RECHERCHEENTREPRISE_ANNUAIRE_ID" value="'. $conf->global->RECHERCHEENTREPRISE_ANNUAIRE_ID.'">' ;
+			print '<input id="RECHERCHEENTREPRISE_NB_BY_PAGE" value="'. $conf->global->RECHERCHEENTREPRISE_NB_BY_PAGE.'">' ;
+			print '<input id="RECHERCHEENTREPRISE_NB_ETABLISSEMENT" value="'. $conf->global->RECHERCHEENTREPRISE_NB_ETABLISSEMENT.'">' ;
+			print '<input id="RECHERCHEENTREPRISE_ACTIF_ONLY" value="'. $conf->global->RECHERCHEENTREPRISE_ACTIF_ONLY.'">';
+			print '<input id="RECHERCHEENTREPRISE_RADIUS" value="'. $conf->global->RECHERCHEENTREPRISE_RADIUS.'">';
+			print '<script type="module" src="../custom/rechercheentreprise/js/' . $this->pathJS . 'doli_annuaires.js"></script>';
 			print '</fieldset>';
 		}
 		return 0;

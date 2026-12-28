@@ -16,7 +16,7 @@
  */
 
 /**
- *       \file       htdocs/fetchannuaires/ajax/myobject.php
+ *       \file       htdocs/rechercheentreprise/ajax/myobject.php
  *       \brief      File to return Ajax response on product list request
  */
 /*
@@ -48,14 +48,14 @@ if (!defined('NOREQUIREHTML')) {
 $mode = GETPOST('mode', 'aZ09');
 
 // Security check
-restrictedArea($user, 'fetchannuaires', 0, 'myobject');
+restrictedArea($user, 'rechercheentreprise', 0, 'myobject');
 */
 
 /*
  * View
 
 
-dol_syslog("Call ajax fetchannuaires/ajax/myobject.php");
+dol_syslog("Call ajax rechercheentreprise/ajax/myobject.php");
 
 top_httphead('application/json');
 

@@ -1,0 +1,66 @@
+# Copyright (C) 2023 SuperAdmin
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+#
+# Generic
+#
+
+# Module label 'ModuleRechercheEntrepriseName'
+ModuleRechercheEntrepriseName = Recherche Entreprise
+# Module description 'ModuleRechercheEntrepriseDesc'
+ModuleRechercheEntrepriseDesc = Recherche d'une entreprise française et préremplissage de la fiche tiers
+
+#
+# Admin page
+#
+RechercheEntrepriseSetup = Recherche Entreprise
+Settings = Settings
+RechercheEntrepriseSetupPage = 
+
+
+RECHERCHEENTREPRISE_ANNUAIRE_ID = Annuaire
+RECHERCHEENTREPRISE_NB_BY_PAGE = Nombre d'entreprises par page
+RECHERCHEENTREPRISE_NB_ETABLISSEMENT = Nombre d'établissements
+RECHERCHEENTREPRISE_ACTIF_ONLY= Rechercher uniquement les entreprises en activité.<br>Masque les etablissements fermés<br>(N'affecte pas les recherches par SIREN, SIRET)
+RECHERCHEENTREPRISE_RADIUS= Rayon en Km (recherche via coordonnées GPS)
+
+
+
+#RECHERCHEENTREPRISE_MYPARAM1 = My param 1
+#RECHERCHEENTREPRISE_MYPARAM1Tooltip = My param 1 tooltip
+#RECHERCHEENTREPRISE_MYPARAM2= -
+#RECHERCHEENTREPRISE_MYPARAM2Tooltip=My param 2 tooltip
+
+
+#
+# About page
+#
+About = About
+RechercheEntrepriseAbout = Recherche Entreprise
+RechercheEntrepriseAboutPage = RechercheEntreprise about page
+
+#
+# Sample page
+#
+RechercheEntrepriseArea = Home RechercheEntreprise
+MyPageName = My page name
+
+#
+# Sample widget
+#
+#MyWidget = My widget
+#MyWidgetDescription = My widget description
+
+RechercheEntrepriseDescription = Recherche d'une entreprise française et préremplissage de la fiche tiers

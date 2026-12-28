@@ -16,9 +16,9 @@
  */
 
 /**
- * \file    fetchannuaires/lib/fetchannuaires.lib.php
- * \ingroup fetchannuaires
- * \brief   Library files with common functions for FetchAnnuaires
+ * \file    rechercheentreprise/lib/rechercheentreprise.lib.php
+ * \ingroup rechercheentreprise
+ * \brief   Library files with common functions for RechercheEntreprise
  */
 
 /**
@@ -26,7 +26,7 @@
  *
  * @return array
  */
-function fetchannuairesAdminPrepareHead()
+function rechercheentrepriseAdminPrepareHead()
 {
 	global $langs, $conf;
 
@@ -34,18 +34,18 @@ function fetchannuairesAdminPrepareHead()
 	// $extrafields = new ExtraFields($db);
 	// $extrafields->fetch_name_optionals_label('myobject');
 
-	$langs->load("fetchannuaires@fetchannuaires");
+	$langs->load("rechercheentreprise@rechercheentreprise");
 
 	$h = 0;
 	$head = array();
 
-	$head[$h][0] = dol_buildpath("/fetchannuaires/admin/setup.php", 1);
+	$head[$h][0] = dol_buildpath("/rechercheentreprise/admin/setup.php", 1);
 	$head[$h][1] = $langs->trans("Settings");
 	$head[$h][2] = 'settings';
 	$h++;
 
 	/*
-	$head[$h][0] = dol_buildpath("/fetchannuaires/admin/myobject_extrafields.php", 1);
+	$head[$h][0] = dol_buildpath("/rechercheentreprise/admin/myobject_extrafields.php", 1);
 	$head[$h][1] = $langs->trans("ExtraFields");
 	$nbExtrafields = is_countable($extrafields->attributes['myobject']['label']) ? count($extrafields->attributes['myobject']['label']) : 0;
 	if ($nbExtrafields > 0) {
@@ -55,7 +55,7 @@ function fetchannuairesAdminPrepareHead()
 	$h++;
 	*/
 
-	$head[$h][0] = dol_buildpath("/fetchannuaires/admin/about.php", 1);
+	$head[$h][0] = dol_buildpath("/rechercheentreprise/admin/about.php", 1);
 	$head[$h][1] = 'Documentation';//$langs->trans("About");
 	$head[$h][2] = 'about';
 	$h++;
@@ -63,14 +63,14 @@ function fetchannuairesAdminPrepareHead()
 	// Show more tabs from modules
 	// Entries must be declared in modules descriptor with line
 	//$this->tabs = array(
-	//	'entity:+tabname:Title:@fetchannuaires:/fetchannuaires/mypage.php?id=__ID__'
+	//	'entity:+tabname:Title:@rechercheentreprise:/rechercheentreprise/mypage.php?id=__ID__'
 	//); // to add new tab
 	//$this->tabs = array(
-	//	'entity:-tabname:Title:@fetchannuaires:/fetchannuaires/mypage.php?id=__ID__'
+	//	'entity:-tabname:Title:@rechercheentreprise:/rechercheentreprise/mypage.php?id=__ID__'
 	//); // to remove a tab
-	complete_head_from_modules($conf, $langs, null, $head, $h, 'fetchannuaires@fetchannuaires');
+	complete_head_from_modules($conf, $langs, null, $head, $h, 'rechercheentreprise@rechercheentreprise');
 
-	complete_head_from_modules($conf, $langs, null, $head, $h, 'fetchannuaires@fetchannuaires', 'remove');
+	complete_head_from_modules($conf, $langs, null, $head, $h, 'rechercheentreprise@rechercheentreprise', 'remove');
 
 	return $head;
 }
