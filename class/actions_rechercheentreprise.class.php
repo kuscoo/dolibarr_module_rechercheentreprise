@@ -59,11 +59,6 @@ class ActionsRechercheEntreprise
 	 */
 	public $priority;
 
-	/**
-	 * @var string	Sous-dossier des fichiers JavaScript ('dist/' ou '')
-	 */
-	public $pathJS;
-
 
 	/**
 	 * Constructor
@@ -74,8 +69,6 @@ class ActionsRechercheEntreprise
 	
 	public function __construct($db)
 	{
-		//pathJS "dist/" or "" (webpack production in "dist/" [js & css])
-		$this->pathJS = getDolGlobalString('MAIN_MODULE_RECHERCHEENTREPRISE_PATHJS');
 		$this->db = $db;
 	}
 
@@ -134,7 +127,8 @@ class ActionsRechercheEntreprise
 				print '<input id="RECHERCHEENTREPRISE_'.$name.'" value="'.dol_escape_htmltag(getDolGlobalString('RECHERCHEENTREPRISE_'.$name, 'title')).'">';
 			}
 			print '<input id="RECHERCHEENTREPRISE_FORM_DATA" value="'.htmlspecialchars(json_encode($formdata), ENT_QUOTES, 'UTF-8').'">';
-			print '<script type="module" src="../custom/rechercheentreprise/js/'.$this->pathJS.'doli_annuaires.js"></script>';
+			print '<input id="RECHERCHEENTREPRISE_SETUP_URL" value="'.dol_escape_htmltag(dol_buildpath('/rechercheentreprise/admin/setup.php', 1)).'">';
+			print '<script type="module" src="'.dol_escape_htmltag(dol_buildpath('/rechercheentreprise/js/dist/doli_annuaires.js', 1)).'"></script>';
 			print '</fieldset>';
 		}
 		return 0;
