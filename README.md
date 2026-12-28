@@ -5,7 +5,8 @@ Module permettant de rechercher une entreprise ou une association française dep
 - Recherche par nom, adresse, SIREN ou SIRET, à la création ou à la modification d'un tiers
 - Recherche autour d'un point, à partir de coordonnées GPS et d'un rayon
 - Filtres : département ou code postal, entreprises en activité, secteur d'activité, tranche d'effectif, association, entrepreneur individuel, collectivité territoriale, entrepreneur de spectacle
-- Préremplissage de la fiche tiers : nom, nom alternatif, adresse, code postal, ville, département, SIREN, SIRET et code NAF
+- Préremplissage de la fiche tiers : nom, nom alternatif, adresse, code postal, ville, département, SIREN, SIRET et code NAF 2025
+- Si ces champs sont vides : numéro de TVA, numéro RNA des associations, forme juridique, effectif et type de tiers
 - Génération du numéro de TVA intracommunautaire (France uniquement) et vérification auprès du service européen VIES
 - Liens vers l'avis de situation de l'Insee, la fiche de l'INPI et Google Maps
 - Aucune clé d'API ni inscription nécessaire
@@ -23,6 +24,9 @@ La page de configuration du module permet de choisir :
 - le nombre d'établissements affichés par entreprise
 - la recherche limitée ou non aux entreprises en activité
 - le rayon de recherche autour d'un point GPS (50 km maximum)
+- l'effectif et le type de tiers à utiliser dans vos dictionnaires
+
+Les dictionnaires de Dolibarr ne sont jamais modifiés : si une entrée a été supprimée ou désactivée, le champ reste vide et un message l'indique.
 
 ## Limites
 - La recherche ne porte que sur les entreprises et associations françaises.
@@ -50,7 +54,7 @@ Si vous souhaitez participer à l'amélioration de ce module, n'hésitez pas à 
 
 En cas de bug ou si vous avez des propositions d'amélioration, n'hésitez pas à [créer une nouvelle issue](https://github.com/disQutons/dolibarr_module_rechercheentreprise/issues)
 
-Les fichiers de `js/dist/` sont compilés et minifiés avec webpack. Leurs sources ne sont pas encore disponibles dans ce dépôt.
+Le remplissage de la fiche tiers se trouve dans `js/rechercheentreprise_form.js`. Les fichiers de `js/dist/` (fenêtre de recherche) sont compilés et minifiés avec webpack. Leurs sources ne sont pas encore disponibles dans ce dépôt.
 
 ## Crédits
 Ce module est basé sur [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) 1.3, créé par Herm Bru. Il est modifié par disQutons depuis le 28 décembre 2026 ; les changements sont listés dans le fichier `ChangeLog.md`.
