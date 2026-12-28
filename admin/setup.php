@@ -178,6 +178,20 @@ $item->fieldAttr = array(
 	'min' => '0.01',
 	'max' => '50',);
 
+// Casse des textes repris de l'API
+$formSetup->newItem('RECHERCHEENTREPRISE_CASE_TITLE')->setAsTitle();
+$TField = array(
+	'title' => $langs->trans('RechercheEntrepriseCaseTitle'),
+	'sentence' => $langs->trans('RechercheEntrepriseCaseSentence'),
+	'raw' => $langs->trans('RechercheEntrepriseCaseRaw'),
+);
+foreach (array('RECHERCHEENTREPRISE_CASE_NAME', 'RECHERCHEENTREPRISE_CASE_ADDRESS') as $key) {
+	$item = $formSetup->newItem($key);
+	$item->fieldValue = getDolGlobalString($key, 'title');
+	$item->setAsSelect($TField);
+	$item->helpText = $langs->trans('RechercheEntrepriseCaseHelp');
+}
+
 // Correspondance entre les données de l'API et les dictionnaires de Dolibarr
 $mapping = new RechercheEntrepriseMapping($db);
 $mappinglists = array(
