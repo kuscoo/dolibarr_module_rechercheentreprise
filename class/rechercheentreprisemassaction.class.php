@@ -1,0 +1,692 @@
+<?php
+/* Copyright (C) 2026 Kusco <https://github.com/kuscoo>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    rechercheentreprise/class/rechercheentreprisemassaction.class.php
+ * \ingroup rechercheentreprise
+ * \brief   Actions de masse sur les tiers : analyse, propositions, application
+ */
+
+require_once DOL_DOCUMENT_ROOT.'/societe/class/societe.class.php';
+dol_include_once('/rechercheentreprise/class/rechercheentrepriseapi.class.php');
+dol_include_once('/rechercheentreprise/class/rechercheentreprisemapping.class.php');
+
+/**
+ * Actions de masse sur les tiers.
+ *
+ * L'analyse ne modifie aucun tiers : elle enregistre des propositions, que l'administrateur choisit d'appliquer.
+ */
+class RechercheEntrepriseMassAction
+{
+	const FILL = 'fill';		// Compléter les champs vides
+	const NAF = 'naf';			// Passer au code NAF 2025
+	const FIND = 'find';		// Retrouver les SIREN/SIRET
+	const CLOSED = 'closed';	// Repérer les entreprises fermées
+	const OPERATIONS = array(self::FILL, self::NAF, self::FIND, self::CLOSED);
+
+	/** Actions assez sûres pour proposer « Tout cocher » */
+	const CHECK_ALL = array(self::FILL, self::NAF);
+
+	const STATUS_PENDING = 0;
+	const STATUS_APPLIED = 1;
+	const STATUS_INFO = 2;		// Simple information : rien à appliquer
+
+	const BATCH = 5;
+
+	/** Champ d'une proposition => propriété de Societe */
+	const FIELDS = array(
+		'siren' => 'idprof1',
+		'siret' => 'idprof2',
+		'ape' => 'idprof3',
+		'rna' => 'idprof6',
+		'vat' => 'tva_intra',
+		'legalform' => 'forme_juridique_code',
+		'workforce' => 'effectif_id',
+		'type' => 'typent_id',
+		'status' => 'status',
+	);
+
+	/** @var DoliDB */
+	private $db;
+	/** @var RechercheEntrepriseApi */
+	private $api;
+	/** @var RechercheEntrepriseMapping */
+	private $mapping;
+	/** @var array<string,mixed> */
+	private $cache = array();
+
+	/** @var string[] */
+	public $errors = array();
+
+	/**
+	 * @param DoliDB $db Database handler
+	 */
+	public function __construct($db)
+	{
+		$this->db = $db;
+		$this->api = new RechercheEntrepriseApi();
+		$this->mapping = new RechercheEntrepriseMapping($db);
+	}
+
+	/**
+	 * Requête sur les tiers français concernés
+	 *
+	 * @param	string	$select		Colonnes
+	 * @param	string	$where		Condition supplémentaire
+	 * @param	string	$scope		'all', 'customer' ou 'supplier'
+	 * @return	string
+	 */
+	private function sqlThirdparties($select, $where, $scope)
+	{
+		$sql = "SELECT ".$select." FROM ".$this->db->prefix()."societe as s";
+		$sql .= " INNER JOIN ".$this->db->prefix()."c_country as c ON c.rowid = s.fk_pays AND c.code = 'FR'";
+		$sql .= " LEFT JOIN ".$this->db->prefix()."c_typent as t ON t.id = s.fk_typent";
+		$sql .= " WHERE s.entity IN (".getEntity('societe').") AND s.status = 1 AND (".$where.")";
+		if ($scope == 'customer') {
+			$sql .= " AND s.client > 0";
+		} elseif ($scope == 'supplier') {
+			$sql .= " AND s.fournisseur = 1";
+		}
+		return $sql;
+	}
+
+	/**
+	 * Condition SQL d'un groupe de tiers sans SIREN ni SIRET.
+	 * En cas d'indices contradictoires, 'private' l'emporte.
+	 *
+	 * @param	string	$group	'private', 'professional' ou 'unknown'
+	 * @return	string
+	 */
+	private function sqlGroup($group)
+	{
+		$private = "(COALESCE(t.code, '') = 'TE_PRIVATE' OR EXISTS (SELECT a.rowid FROM ".$this->db->prefix()."adherent as a WHERE a.fk_soc = s.rowid AND a.morphy = 'phy'))";
+		$professional = "(COALESCE(t.code, 'TE_UNKNOWN') NOT IN ('TE_UNKNOWN', 'TE_OTHER') OR COALESCE(s.fk_forme_juridique, 0) > 0 OR COALESCE(s.tva_intra, '') <> '')";
+		$sql = "COALESCE(s.siren, '') = '' AND COALESCE(s.siret, '') = '' AND ";
+		if ($group == 'private') {
+			return $sql.$private;
+		}
+		return $sql."NOT ".$private." AND ".($group == 'professional' ? '' : 'NOT ').$professional;
+	}
+
+	/**
+	 * Condition SQL des tiers à analyser
+	 *
+	 * @param	string	$operation	Action
+	 * @param	int[]	$ids		Tiers indéterminés choisis (action FIND)
+	 * @return	string
+	 */
+	private function sqlOperation($operation, $ids)
+	{
+		$number = "(COALESCE(s.siren, '') <> '' OR COALESCE(s.siret, '') <> '')";
+		switch ($operation) {
+			case self::FILL:
+				return $number." AND (COALESCE(s.siren, '') = '' OR COALESCE(s.ape, '') = '' OR COALESCE(s.tva_intra, '') = ''"
+					." OR COALESCE(s.fk_forme_juridique, 0) = 0 OR COALESCE(s.fk_effectif, 0) = 0 OR COALESCE(s.fk_typent, 0) = 0"
+					." OR (COALESCE(s.idprof6, '') = '' AND s.fk_forme_juridique = 92))";
+			case self::NAF:
+				return $number." AND COALESCE(s.ape, '') <> ''";
+			case self::CLOSED:
+				return $number;
+			case self::FIND:
+				if ($ids) {
+					return $this->sqlGroup('unknown')." AND s.rowid IN (".$this->db->sanitize(implode(',', array_map('intval', $ids))).")";
+				}
+				return $this->sqlGroup('professional');
+		}
+		return '1 = 0';
+	}
+
+	/**
+	 * Nombre de tiers d'une requête
+	 *
+	 * @param	string	$sql	Requête retournant nb
+	 * @return	int
+	 */
+	private function count($sql)
+	{
+		$resql = $this->db->query($sql);
+		$obj = $resql ? $this->db->fetch_object($resql) : null;
+		return $obj ? (int) $obj->nb : 0;
+	}
+
+	/**
+	 * Nombre de tiers à analyser
+	 *
+	 * @param	string	$operation	Action
+	 * @param	string	$scope		Tiers concernés
+	 * @param	int[]	$ids		Tiers indéterminés choisis
+	 * @return	int
+	 */
+	public function countToAnalyze($operation, $scope, $ids = array())
+	{
+		return $this->count($this->sqlThirdparties('COUNT(*) as nb', $this->sqlOperation($operation, $ids), $scope));
+	}
+
+	/**
+	 * Nombre de tiers sans SIREN ni SIRET dans un groupe
+	 *
+	 * @param	string	$group	'private', 'professional' ou 'unknown'
+	 * @return	int
+	 */
+	public function countGroup($group)
+	{
+		return $this->count($this->sqlThirdparties('COUNT(*) as nb', $this->sqlGroup($group), 'all'));
+	}
+
+	/**
+	 * Tiers indéterminés
+	 *
+	 * @param	int		$limit		Nombre maximum
+	 * @param	int		$offset		Décalage
+	 * @return	stdClass[]
+	 */
+	public function fetchUnknown($limit, $offset)
+	{
+		$rows = array();
+		$resql = $this->db->query($this->sqlThirdparties('s.rowid, s.nom as name, s.zip, s.town', $this->sqlGroup('unknown'), 'all').$this->db->order('s.nom,s.rowid', 'ASC,ASC').$this->db->plimit($limit, $offset));
+		while ($resql && ($obj = $this->db->fetch_object($resql))) {
+			$rows[] = $obj;
+		}
+		return $rows;
+	}
+
+	/**
+	 * Efface les propositions en attente avant une nouvelle analyse. L'historique est conservé.
+	 *
+	 * @param	string	$operation	Action
+	 * @return	bool
+	 */
+	public function clear($operation)
+	{
+		global $conf;
+		$sql = "DELETE FROM ".$this->db->prefix()."rechercheentreprise_proposal WHERE entity = ".((int) $conf->entity);
+		$sql .= " AND operation = '".$this->db->escape($operation)."' AND status <> ".self::STATUS_APPLIED;
+		return (bool) $this->db->query($sql);
+	}
+
+	/**
+	 * Analyse les tiers suivants
+	 *
+	 * @param	string	$operation	Action
+	 * @param	string	$scope		Tiers concernés
+	 * @param	int		$lastid		Dernier tiers déjà analysé
+	 * @param	int[]	$ids		Tiers indéterminés choisis
+	 * @return	array{lastid:int,processed:int,done:bool,error:int}		error : 0 ou code HTTP de l'API
+	 */
+	public function analyzeBatch($operation, $scope, $lastid, $ids = array())
+	{
+		$result = array('lastid' => $lastid, 'processed' => 0, 'done' => false, 'error' => 0);
+
+		$select = "s.rowid, s.nom as name, s.zip, s.siren, s.siret, s.ape, s.tva_intra, s.idprof6, s.fk_forme_juridique, s.fk_effectif, s.fk_typent";
+		$sql = $this->sqlThirdparties($select, $this->sqlOperation($operation, $ids), $scope)." AND s.rowid > ".((int) $lastid);
+		$resql = $this->db->query($sql.$this->db->order('s.rowid', 'ASC').$this->db->plimit(self::BATCH));
+		if (!$resql) {
+			$this->errors[] = $this->db->lasterror();
+			$result['error'] = 500;
+			return $result;
+		}
+		$rows = array();
+		while ($obj = $this->db->fetch_object($resql)) {
+			$rows[] = $obj;
+		}
+
+		foreach ($rows as $row) {
+			try {
+				$proposals = ($operation == self::FIND ? $this->analyzeByName($row) : $this->analyzeByNumber($operation, $row));
+			} catch (RechercheEntrepriseApiException $e) {
+				// Ce tiers sera repris à l'appel suivant
+				dol_syslog(__METHOD__.' '.$e->getMessage(), LOG_WARNING);
+				$result['error'] = $e->getCode() ?: 503;
+				return $result;
+			}
+			foreach ($proposals as $proposal) {
+				if (!$this->insert($operation, (int) $row->rowid, $proposal)) {
+					$result['error'] = 500;
+					return $result;
+				}
+			}
+			$result['lastid'] = (int) $row->rowid;
+			$result['processed']++;
+		}
+		$result['done'] = count($rows) < self::BATCH;
+
+		return $result;
+	}
+
+	/**
+	 * Simple information, sans rien à appliquer
+	 *
+	 * @param	string	$key		Clé de traduction
+	 * @param	string	$param		Paramètre
+	 * @return	array<string,mixed>
+	 */
+	private function info($key, $param = '')
+	{
+		global $langs;
+		return array('field' => '', 'old' => '', 'new' => '', 'info' => $langs->transnoentitiesnoconv($key, $param), 'status' => self::STATUS_INFO);
+	}
+
+	/**
+	 * Propositions pour un tiers ayant un SIREN ou un SIRET
+	 *
+	 * @param	string		$operation	Action
+	 * @param	stdClass	$row		Tiers
+	 * @return	array<int,array<string,mixed>>
+	 * @throws	RechercheEntrepriseApiException
+	 */
+	private function analyzeByNumber($operation, $row)
+	{
+		global $langs;
+
+		$siren = preg_replace('/\s/', '', (string) $row->siren);
+		$siret = preg_replace('/\s/', '', (string) $row->siret);
+		$number = ($siret !== '' ? $siret : $siren);
+		if (!preg_match('/^(\d{9}|\d{14})$/', $number) || ($siret !== '' && strlen($siret) != 14)) {
+			return array($this->info('RechercheEntrepriseMassInvalidNumber', $number));
+		}
+		if ($siren !== '' && $siret !== '' && $siren !== substr($siret, 0, 9)) {
+			return array($this->info('RechercheEntrepriseMassNumberMismatch', $siren.' / '.$siret));
+		}
+
+		$found = $this->api->fetchByNumber($number);
+		if (!$found) {
+			return array($this->info('RechercheEntrepriseMassNotFound', $number));
+		}
+		$company = $found['company'];
+		$establishment = $found['establishment'];
+		$apiname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
+
+		if ($operation == self::CLOSED) {
+			if (($company['etat_administratif'] ?? 'A') == 'C') {
+				$key = 'RechercheEntrepriseMassCompanyClosed';
+				$date = $company['date_fermeture'] ?? '';
+			} elseif (($establishment['etat_administratif'] ?? 'A') == 'F') {
+				$key = 'RechercheEntrepriseMassEstablishmentClosed';
+				$date = $establishment['date_fermeture'] ?? '';
+			} else {
+				return array();
+			}
+			$date = preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $date) ? dol_print_date(dol_stringtotime(substr($date, 0, 10)), 'day') : '';
+			$info = $langs->transnoentitiesnoconv($key).($date ? ' ('.$date.')' : '');
+			return array(array('field' => 'status', 'old' => '1', 'new' => '0', 'info' => $info));
+		}
+
+		$naf = RechercheEntrepriseApi::text($establishment['activite_principale_naf25'] ?? '') ?: RechercheEntrepriseApi::text($company['activite_principale_naf25'] ?? '');
+		if ($operation == self::NAF) {
+			$current = trim((string) $row->ape);
+			if ($naf === '') {
+				return array($this->info('RechercheEntrepriseMassNoNaf', $current));
+			}
+			if (self::normalizeNaf($current) === self::normalizeNaf($naf)) {
+				return array();
+			}
+			$former = RechercheEntrepriseApi::text($establishment['activite_principale'] ?? '') ?: RechercheEntrepriseApi::text($company['activite_principale'] ?? '');
+			$info = ($former !== '' && self::normalizeNaf($former) !== self::normalizeNaf($current)) ? $langs->transnoentitiesnoconv('RechercheEntrepriseMassNafDiffers', $former) : '';
+			return array(array('field' => 'ape', 'old' => (string) $row->ape, 'new' => $naf, 'info' => $info));
+		}
+
+		// Compléter les champs vides
+		$values = array(
+			'siren' => array($row->siren, substr($number, 0, 9)),
+			'ape' => array($row->ape, $naf),
+			'vat' => array($row->tva_intra, RechercheEntrepriseApi::text(is_array($company['tva'] ?? null) ? reset($company['tva']) : '')),
+			'rna' => array($row->idprof6, RechercheEntrepriseApi::text($company['complements']['identifiant_association'] ?? '')),
+			'legalform' => array($row->fk_forme_juridique, $this->legalForm(RechercheEntrepriseApi::text($company['nature_juridique'] ?? ''))),
+			'workforce' => array($row->fk_effectif, $this->mappedId(RechercheEntrepriseMapping::PREFIX_WORKFORCE, RechercheEntrepriseApi::text($company['tranche_effectif_salarie'] ?? ''))),
+			'type' => array($row->fk_typent, $this->mappedId(RechercheEntrepriseMapping::PREFIX_TYPE, RechercheEntrepriseMapping::category($company))),
+		);
+		$proposals = array();
+		foreach ($values as $field => list($current, $new)) {
+			if (self::isEmpty($current) && !self::isEmpty($new)) {
+				$proposals[] = array('field' => $field, 'old' => '', 'new' => (string) $new, 'info' => $apiname);
+			}
+		}
+		return $proposals;
+	}
+
+	/**
+	 * Entreprises possibles pour un tiers sans SIREN ni SIRET, d'après son nom et son code postal
+	 *
+	 * @param	stdClass	$row	Tiers
+	 * @return	array<int,array<string,mixed>>
+	 * @throws	RechercheEntrepriseApiException
+	 */
+	private function analyzeByName($row)
+	{
+		$name = trim((string) $row->name);
+		if (dol_strlen($name) < 3) {
+			return array($this->info('RechercheEntrepriseMassNameTooShort'));
+		}
+		$zip = preg_match('/^\d{5}$/', trim((string) $row->zip)) ? trim((string) $row->zip) : '';
+		$params = array('q' => dol_substr($name, 0, 100), 'etat_administratif' => 'A', 'per_page' => 3, 'limite_matching_etablissements' => 10);
+		if ($zip) {
+			$params['code_postal'] = $zip;
+		}
+
+		$proposals = array();
+		foreach ($this->api->search($params) as $company) {
+			$establishment = $company['siege'] ?? array();
+			if ($zip && ($establishment['code_postal'] ?? '') !== $zip) {
+				foreach ($company['matching_etablissements'] ?? array() as $candidate) {
+					if (($candidate['code_postal'] ?? '') === $zip && ($candidate['etat_administratif'] ?? '') == 'A') {
+						$establishment = $candidate;
+						break;
+					}
+				}
+			}
+			$siret = RechercheEntrepriseApi::text($establishment['siret'] ?? '');
+			if (!preg_match('/^\d{14}$/', $siret)) {
+				continue;
+			}
+			$apiname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
+			similar_text(self::normalizeName($name), self::normalizeName($apiname), $percent);
+			$info = $apiname.' - '.RechercheEntrepriseApi::text($establishment['adresse'] ?? '').' ('.round($percent).' %)';
+			$proposals[] = array('field' => 'siret', 'old' => '', 'new' => $siret, 'info' => $info);
+		}
+
+		return $proposals ? $proposals : array($this->info('RechercheEntrepriseMassNoMatch'));
+	}
+
+	/**
+	 * @param	mixed	$value	Valeur d'un champ ou identifiant de dictionnaire
+	 * @return	bool
+	 */
+	private static function isEmpty($value)
+	{
+		return in_array(trim((string) $value), array('', '0', '-1'), true);
+	}
+
+	/**
+	 * @param	string	$naf	Code NAF, avec ou sans point
+	 * @return	string
+	 */
+	private static function normalizeNaf($naf)
+	{
+		return strtoupper(preg_replace('/[^0-9A-Za-z]/', '', $naf));
+	}
+
+	/**
+	 * @param	string	$name	Nom
+	 * @return	string
+	 */
+	private static function normalizeName($name)
+	{
+		return trim(preg_replace('/[^A-Z0-9]+/', ' ', strtoupper(dol_string_unaccent($name))));
+	}
+
+	/**
+	 * Formes juridiques françaises actives : code => libellé
+	 *
+	 * @return array<int|string,string>
+	 */
+	private function legalForms()
+	{
+		if (!isset($this->cache['legalforms'])) {
+			$this->cache['legalforms'] = array();
+			$sql = "SELECT f.code, f.libelle as label FROM ".$this->db->prefix()."c_forme_juridique as f";
+			$sql .= " INNER JOIN ".$this->db->prefix()."c_country as c ON c.rowid = f.fk_pays AND c.code = 'FR' WHERE f.active = 1";
+			$resql = $this->db->query($sql);
+			while ($resql && ($obj = $this->db->fetch_object($resql))) {
+				$this->cache['legalforms'][$obj->code] = $obj->label;
+			}
+		}
+		return $this->cache['legalforms'];
+	}
+
+	/**
+	 * Code du dictionnaire : code Insee complet s'il y a été ajouté, sinon ses deux premiers chiffres
+	 *
+	 * @param	string	$code	Code Insee à 4 chiffres
+	 * @return	string			Vide si absent du dictionnaire
+	 */
+	private function legalForm($code)
+	{
+		if (!preg_match('/^\d{4}$/', $code)) {
+			return '';
+		}
+		foreach (array($code, (string) (int) substr($code, 0, 2)) as $candidate) {
+			if (isset($this->legalForms()[$candidate])) {
+				return $candidate;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * @param	string	$prefix		Constante PREFIX_* de RechercheEntrepriseMapping
+	 * @param	string	$key		Tranche d'effectif ou catégorie
+	 * @return	int					0 si rien à proposer
+	 */
+	private function mappedId($prefix, $key)
+	{
+		if (!isset($this->cache[$prefix])) {
+			$this->cache[$prefix] = $this->mapping->getIds($prefix);
+		}
+		return $this->cache[$prefix][$key] ?? 0;
+	}
+
+	/**
+	 * Valeur lisible d'une proposition
+	 *
+	 * @param	string	$field		Champ
+	 * @param	string	$value		Valeur enregistrée
+	 * @return	string
+	 */
+	public function label($field, $value)
+	{
+		global $langs;
+		if ($value === '') {
+			return '';
+		}
+		if ($field == 'status') {
+			return $langs->transnoentitiesnoconv($value ? 'InActivity' : 'ActivityCeased');
+		}
+		if ($field == 'legalform') {
+			return $this->legalForms()[$value] ?? $value;
+		}
+		if ($field == 'workforce' || $field == 'type') {
+			$table = ($field == 'type' ? 'c_typent' : 'c_effectif');
+			if (!isset($this->cache[$table])) {
+				$this->cache[$table] = array_column($this->mapping->getDictionary($table), 'label', 'id');
+			}
+			return $this->cache[$table][$value] ?? $value;
+		}
+		return $value;
+	}
+
+	/**
+	 * Enregistre une proposition
+	 *
+	 * @param	string					$operation	Action
+	 * @param	int						$socid		Tiers
+	 * @param	array<string,mixed>		$proposal	field, old, new, info, status
+	 * @return	bool
+	 */
+	private function insert($operation, $socid, $proposal)
+	{
+		global $conf;
+		$sql = "INSERT INTO ".$this->db->prefix()."rechercheentreprise_proposal (entity, operation, fk_soc, field, old_value, new_value, info, status, date_creation) VALUES (";
+		$sql .= ((int) $conf->entity).", '".$this->db->escape($operation)."', ".((int) $socid).", '".$this->db->escape($proposal['field'])."'";
+		$sql .= ", '".$this->db->escape($proposal['old'])."', '".$this->db->escape(dol_substr($proposal['new'], 0, 255))."', '".$this->db->escape(dol_substr($proposal['info'], 0, 255))."'";
+		$sql .= ", ".((int) ($proposal['status'] ?? self::STATUS_PENDING)).", '".$this->db->idate(dol_now())."')";
+		if (!$this->db->query($sql)) {
+			$this->errors[] = $this->db->lasterror();
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Propositions enregistrées
+	 *
+	 * @param	string	$operation	Action
+	 * @param	int[]	$status		États voulus
+	 * @param	int		$limit		0 = toutes
+	 * @param	int		$offset		Décalage
+	 * @param	int[]	$ids		Seulement ces propositions
+	 * @return	stdClass[]
+	 */
+	public function fetchProposals($operation, $status, $limit = 0, $offset = 0, $ids = array())
+	{
+		$rows = array();
+		$sql = "SELECT p.rowid, p.fk_soc, p.field, p.old_value, p.new_value, p.info, p.status, p.date_creation, p.date_apply, s.nom as name, s.zip, s.town, u.login";
+		$sql .= $this->sqlProposals($operation, $status);
+		if ($ids) {
+			$sql .= " AND p.rowid IN (".$this->db->sanitize(implode(',', array_map('intval', $ids))).")";
+		}
+		$sql .= $this->db->order('p.status,s.nom,p.fk_soc,p.rowid', 'ASC,ASC,ASC,ASC');
+		if ($limit) {
+			$sql .= $this->db->plimit($limit, $offset);
+		}
+		$resql = $this->db->query($sql);
+		while ($resql && ($obj = $this->db->fetch_object($resql))) {
+			$rows[] = $obj;
+		}
+		return $rows;
+	}
+
+	/**
+	 * @param	string	$operation	Action
+	 * @param	int[]	$status		États voulus
+	 * @return	int
+	 */
+	public function countProposals($operation, $status)
+	{
+		return $this->count("SELECT COUNT(*) as nb".$this->sqlProposals($operation, $status));
+	}
+
+	/**
+	 * @param	string	$operation	Action
+	 * @param	int[]	$status		États voulus
+	 * @return	string
+	 */
+	private function sqlProposals($operation, $status)
+	{
+		global $conf;
+		$sql = " FROM ".$this->db->prefix()."rechercheentreprise_proposal as p";
+		$sql .= " INNER JOIN ".$this->db->prefix()."societe as s ON s.rowid = p.fk_soc AND s.entity IN (".getEntity('societe').")";
+		$sql .= " LEFT JOIN ".$this->db->prefix()."user as u ON u.rowid = p.fk_user_apply";
+		$sql .= " WHERE p.entity = ".((int) $conf->entity)." AND p.operation = '".$this->db->escape($operation)."'";
+		$sql .= " AND p.status IN (".$this->db->sanitize(implode(',', array_map('intval', $status))).")";
+		return $sql;
+	}
+
+	/**
+	 * Applique les propositions choisies
+	 *
+	 * @param	string	$operation	Action
+	 * @param	int[]	$ids		Propositions cochées
+	 * @param	User	$user		Utilisateur
+	 * @return	int					Nombre de tiers modifiés. Les échecs sont dans $this->errors
+	 */
+	public function apply($operation, $ids, $user)
+	{
+		global $langs;
+
+		$bythirdparty = array();
+		foreach ($ids ? $this->fetchProposals($operation, array(self::STATUS_PENDING), 0, 0, $ids) : array() as $row) {
+			$bythirdparty[$row->fk_soc][] = $row;
+		}
+
+		$nb = 0;
+		foreach ($bythirdparty as $socid => $rows) {
+			$name = $rows[0]->name;
+			if ($operation == self::FIND && count($rows) > 1) {
+				$this->errors[] = $name.' : '.$langs->transnoentitiesnoconv('RechercheEntrepriseMassOneChoice');
+				continue;
+			}
+			$thirdparty = new Societe($this->db);
+			if ($thirdparty->fetch($socid) <= 0) {
+				$this->errors[] = $name.' : '.$langs->transnoentitiesnoconv('ErrorRecordNotFound');
+				continue;
+			}
+
+			$changed = false;
+			foreach ($rows as $row) {
+				$property = self::FIELDS[$row->field];
+				$current = (string) $thirdparty->$property;
+				if (self::isEmpty($row->old_value) ? !self::isEmpty($current) : $current !== (string) $row->old_value) {
+					$changed = true;
+				}
+				$thirdparty->$property = $row->new_value;
+				if ($row->field == 'siret') {
+					$thirdparty->idprof1 = substr($row->new_value, 0, 9);
+				}
+			}
+			if ($changed) {
+				$this->errors[] = $name.' : '.$langs->transnoentitiesnoconv('RechercheEntrepriseMassChanged');
+				continue;
+			}
+
+			$this->db->begin();
+			$sql = "UPDATE ".$this->db->prefix()."rechercheentreprise_proposal SET status = ".self::STATUS_APPLIED;
+			$sql .= ", date_apply = '".$this->db->idate(dol_now())."', fk_user_apply = ".((int) $user->id);
+			$sql .= " WHERE rowid IN (".$this->db->sanitize(implode(',', array_column($rows, 'rowid'))).")";
+			$ok = $thirdparty->update($socid, $user) > 0 && $this->db->query($sql);
+			if ($ok && $operation == self::FIND) {
+				// Les autres entreprises possibles n'ont plus d'intérêt
+				$ok = $this->db->query("DELETE FROM ".$this->db->prefix()."rechercheentreprise_proposal WHERE operation = '".self::FIND."' AND status = ".self::STATUS_PENDING." AND fk_soc = ".((int) $socid));
+			}
+			if ($ok) {
+				$this->db->commit();
+				$nb++;
+			} else {
+				$messages = array_map(array($langs, 'transnoentitiesnoconv'), array_filter(array_merge(array($thirdparty->error), $thirdparty->errors)));
+				$this->db->rollback();
+				$this->errors[] = $name.' : '.implode(', ', array_unique($messages ? $messages : array($langs->transnoentitiesnoconv('Error'))));
+			}
+		}
+
+		return $nb;
+	}
+
+	/**
+	 * Donne le type « Particulier » à des tiers indéterminés
+	 *
+	 * @param	int[]	$ids	Tiers cochés
+	 * @param	User	$user	Utilisateur
+	 * @return	int				Nombre de tiers modifiés. Les échecs sont dans $this->errors
+	 */
+	public function markAsPrivate($ids, $user)
+	{
+		global $langs;
+
+		$dictionary = $this->mapping->getDictionary('c_typent');
+		if (empty($dictionary['TE_PRIVATE'])) {
+			$this->errors[] = $langs->transnoentitiesnoconv('RechercheEntrepriseMassNoPrivateType');
+			return 0;
+		}
+
+		$nb = 0;
+		$resql = $ids ? $this->db->query($this->sqlThirdparties('s.rowid', $this->sqlOperation(self::FIND, $ids), 'all')) : false;
+		while ($resql && ($obj = $this->db->fetch_object($resql))) {
+			$thirdparty = new Societe($this->db);
+			if ($thirdparty->fetch($obj->rowid) <= 0) {
+				continue;
+			}
+			$thirdparty->typent_id = $dictionary['TE_PRIVATE']['id'];
+			$thirdparty->typent_code = 'TE_PRIVATE';
+			if ($thirdparty->update($thirdparty->id, $user) > 0) {
+				$nb++;
+			} else {
+				$messages = array_filter(array_merge(array($thirdparty->error), $thirdparty->errors));
+				$this->errors[] = $thirdparty->name.' : '.implode(', ', array_unique(array_map(array($langs, 'transnoentitiesnoconv'), $messages)));
+			}
+		}
+		return $nb;
+	}
+}

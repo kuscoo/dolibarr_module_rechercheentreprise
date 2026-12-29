@@ -76,6 +76,32 @@ class RechercheEntrepriseMapping
 	}
 
 	/**
+	 * Catégorie utilisée pour choisir le type de tiers (même règle que dans js/rechercheentreprise_form.js)
+	 *
+	 * @param	array<string,mixed>	$company	Entreprise de l'API
+	 * @return	string							Clé de self::TYPE, ou vide
+	 */
+	public static function category($company)
+	{
+		$legalform = (string) ($company['nature_juridique'] ?? '');
+		$workforce = (string) ($company['tranche_effectif_salarie'] ?? '');
+		$category = (string) ($company['categorie_entreprise'] ?? '');
+		if (!empty($company['complements']['est_administration']) || preg_match('/^7/', $legalform)) {
+			return 'ADMINISTRATION';
+		}
+		if (!empty($company['complements']['est_association']) || preg_match('/^92/', $legalform)) {
+			return 'ASSOCIATION';
+		}
+		if ($category == 'GE' || $category == 'ETI') {
+			return $category;
+		}
+		if (preg_match('/^0[0-3]$/', $workforce)) {
+			return 'TPE';
+		}
+		return preg_match('/^[1-5]\d$/', $workforce) ? 'PME' : '';
+	}
+
+	/**
 	 * Code de dictionnaire choisi pour une donnée de l'API
 	 *
 	 * @param	string	$prefix		self::PREFIX_WORKFORCE ou self::PREFIX_TYPE
