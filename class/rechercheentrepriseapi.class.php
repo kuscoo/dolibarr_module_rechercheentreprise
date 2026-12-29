@@ -41,14 +41,14 @@ class RechercheEntrepriseApi
 	const DELAY = 200000;
 
 	/**
-	 * Texte d'une donnée de l'API : vide si elle manque ou si l'entreprise a demandé à la masquer ([ND])
+	 * Texte d'une donnée de l'API : vide si elle manque ou si elle est masquée ([ND], [NON-DIFFUSIBLE], [PROTÉGÉ])
 	 *
 	 * @param	mixed	$value	Donnée
 	 * @return	string
 	 */
 	public static function text($value)
 	{
-		return is_scalar($value) ? trim(preg_replace('/\s+/', ' ', str_replace('[ND]', '', (string) $value))) : '';
+		return is_scalar($value) ? trim(preg_replace('/\s+/', ' ', preg_replace('/\[(ND|NON[- ]DIFFUSIBLE|PROT[ÉE]G[ÉE]E?)\]/u', '', (string) $value))) : '';
 	}
 
 	/**
