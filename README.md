@@ -54,7 +54,7 @@ En cas de bug ou si vous avez des propositions d'amélioration, n'hésitez pas �
 Le remplissage de la fiche tiers se trouve dans `js/rechercheentreprise_form.js`. Les fichiers de `js/dist/` (fenêtre de recherche) sont compilés et minifiés avec webpack. Leurs sources ne sont pas encore disponibles dans ce dépôt.
 
 ## Crédits
-Ce module est basé sur [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) 1.3, créé par Herm Bru. Il est modifié par [kuscoo](https://github.com/kuscoo) depuis le 28 décembre 2026 ; les changements sont listés dans le fichier `ChangeLog.md`.
+Ce module est basé sur [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) 1.3, créé par Herm Bru. Il est modifié par [Kusco](https://github.com/kuscoo) depuis le 28 décembre 2026 ; les changements sont listés dans le fichier `ChangeLog.md`.
 
 ## Licences
 Le module est sous la licence [GPLv3 (GNU/GPL v3)](https://www.gnu.org/licenses/gpl-3.0.html) ou ultérieure, comme le module d'origine. Voir le fichier `COPYING`.
