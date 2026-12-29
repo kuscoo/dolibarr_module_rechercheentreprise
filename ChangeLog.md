@@ -1,6 +1,6 @@
 # CHANGELOG MODULE RECHERCHEENTREPRISE FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
-## Unreleased
+## 1.4
 
 - Fix the module when Dolibarr is installed in a subdirectory.
 - Keep the setup when the module is disabled then enabled.
@@ -20,10 +20,7 @@
 - Use the trade name of an establishment when it has no sign.
 - Replacing an establishment no longer resets the other fields being edited.
 - Rewrite the script filling the third-party card as readable source code (js/rechercheentreprise_form.js).
-
-## 1.0
-
-- Fork of Fetch Annuaires 1.3 by Herm Bru (2026-12-28).
+- Fork based on Fetch Annuaires 1.3 by Herm Bru (2026-12-28). Version numbers continue from it.
 - Rename the module to RechercheEntreprise: folder, classes, constants, language files and paths used by the JavaScript files.
 - New module number (210490) and publisher.
 - Declare the conflict with the original Fetch Annuaires module.
