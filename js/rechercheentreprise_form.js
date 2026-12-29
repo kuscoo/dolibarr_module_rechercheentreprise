@@ -75,7 +75,8 @@ function common(company, establishment) {
 		alias: aliasOf(establishment, name),
 		siren: text(company.siren),
 		siret: text(establishment.siret),
-		naf: text(establishment.activite_principale_naf25) || text(company.activite_principale_naf25),
+		// Dolibarr enregistre le code sans point (5 caractères) et l'ajoute à l'affichage
+		naf: (text(establishment.activite_principale_naf25) || text(company.activite_principale_naf25)).replace(/\W/g, ""),
 		state: stateCode(establishment.commune),
 	};
 }
