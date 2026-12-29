@@ -42,23 +42,19 @@ Les recherches sont envoyées par le navigateur de l'utilisateur à l'[API Reche
 
 Ce module n'est pas un service officiel et n'est affilié ni à l'Insee, ni à l'INPI, ni à l'État.
 
-## Nous soutenir
-Nous avons consacré du temps bénévole pour créer un module utile à tous. Si vous souhaitez soutenir notre association et nous aider à développer de nouveaux modules, n’hésitez pas à nous encourager :
-[Faire un don à l'association disQutons](https://disqutons.fr/url/don)
-
 ## Traductions/Translations
 Le module est disponible en français et en anglais. La fenêtre de recherche n'existe qu'en français. Les traductions peuvent être complétées manuellement en éditant les fichiers du répertoire `langs`.
 The module is available in French and English. The search window is in French only. Translations can be completed manually by editing files in the `langs` directory.
 
 ## Améliorer le module
-Si vous souhaitez participer à l'amélioration de ce module, n'hésitez pas à rejoindre le [projet sur GitHub](https://github.com/disQutons/dolibarr_module_rechercheentreprise)
+Si vous souhaitez participer à l'amélioration de ce module, n'hésitez pas à rejoindre le [projet sur GitHub](https://github.com/kuscoo/dolibarr_module_rechercheentreprise)
 
-En cas de bug ou si vous avez des propositions d'amélioration, n'hésitez pas à [créer une nouvelle issue](https://github.com/disQutons/dolibarr_module_rechercheentreprise/issues)
+En cas de bug ou si vous avez des propositions d'amélioration, n'hésitez pas à [créer une nouvelle issue](https://github.com/kuscoo/dolibarr_module_rechercheentreprise/issues)
 
 Le remplissage de la fiche tiers se trouve dans `js/rechercheentreprise_form.js`. Les fichiers de `js/dist/` (fenêtre de recherche) sont compilés et minifiés avec webpack. Leurs sources ne sont pas encore disponibles dans ce dépôt.
 
 ## Crédits
-Ce module est basé sur [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) 1.3, créé par Herm Bru. Il est modifié par disQutons depuis le 28 décembre 2026 ; les changements sont listés dans le fichier `ChangeLog.md`.
+Ce module est basé sur [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) 1.3, créé par Herm Bru. Il est modifié par [kuscoo](https://github.com/kuscoo) depuis le 28 décembre 2026 ; les changements sont listés dans le fichier `ChangeLog.md`.
 
 ## Licences
 Le module est sous la licence [GPLv3 (GNU/GPL v3)](https://www.gnu.org/licenses/gpl-3.0.html) ou ultérieure, comme le module d'origine. Voir le fichier `COPYING`.

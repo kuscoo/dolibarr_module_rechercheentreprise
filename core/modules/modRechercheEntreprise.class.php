@@ -3,10 +3,10 @@
  * Copyright (C) 2018-2019  Nicolas ZABOURI         <info@inovea-conseil.com>
  * Copyright (C) 2019-2020  Frédéric France         <frederic.france@netlogic.fr>
  * Copyright (C) 2023 SuperAdmin
- * Copyright (C) 2026 disQutons <bonjour@disqutons.fr>
+ * Copyright (C) 2026 kuscoo <https://github.com/kuscoo>
  *
  * Based on Fetch Annuaires 1.3 by Herm Bru (https://sourceforge.net/projects/fetch-annuaires/).
- * Modified by disQutons since 2026-12-28, see ChangeLog.md.
+ * Modified by kuscoo since 2026-12-28, see ChangeLog.md.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -58,8 +58,6 @@ class modRechercheEntreprise extends DolibarrModules
 		// Family can be 'base' (core modules),'crm','financial','hr','projects','products','ecm','technic' (transverse modules),'interface' (link with external tools),'other','...'
 		// It is used to group modules by family in module setup page
 		$this->family = "other";
-		// Regroupement des modules disQutons dans une famille dédiée de la page admin/modules.php
-		$this->familyinfo = array('disqutons' => array('position' => '110', 'label' => 'Modules disQutons'));
 
 		// Module position in the family on 2 digits ('01', '10', '20', ...)
 		$this->module_position = '90';
@@ -75,9 +73,8 @@ class modRechercheEntreprise extends DolibarrModules
 		$this->descriptionlong = "RechercheEntrepriseDescription";
 
 		// Author
-		$this->editor_name = 'disQutons';
-		$this->editor_url = 'https://www.disqutons.fr';
-		$this->editor_squarred_logo = 'logo_disQutons.png@rechercheentreprise';
+		$this->editor_name = 'kuscoo';
+		$this->editor_url = 'https://github.com/kuscoo/dolibarr_module_rechercheentreprise';
 
 		// Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated', 'experimental_deprecated' or a version string like 'x.y.z'
 		$this->version = '1.0';
