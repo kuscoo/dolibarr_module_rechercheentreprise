@@ -17,6 +17,7 @@
 /**
  * Casse des textes de l'API, fournis en majuscules et sans accents.
  *
+ * Mêmes règles que class/rechercheentreprisecase.class.php : toute modification est à faire dans les deux fichiers.
  * Modes : "raw" (tel quel), "title" (majuscules initiales), "sentence" (première lettre seulement).
  */
 
