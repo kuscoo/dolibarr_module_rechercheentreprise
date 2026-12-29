@@ -1,5 +1,5 @@
 <?php
-/* Copyright (C) 2026 disQutons <bonjour@disqutons.fr>
+/* Copyright (C) 2026 kuscoo <https://github.com/kuscoo>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

@@ -3,10 +3,10 @@
  * Copyright (C) 2018-2019  Nicolas ZABOURI         <info@inovea-conseil.com>
  * Copyright (C) 2019-2020  Frédéric France         <frederic.france@netlogic.fr>
  * Copyright (C) 2023 SuperAdmin
- * Copyright (C) 2026 disQutons <bonjour@disqutons.fr>
+ * Copyright (C) 2026 kuscoo <https://github.com/kuscoo>
  *
  * Based on Fetch Annuaires 1.3 by Herm Bru (https://sourceforge.net/projects/fetch-annuaires/).
- * Modified by disQutons since 2026-12-28, see ChangeLog.md.
+ * Modified by kuscoo since 2026-12-28, see ChangeLog.md.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,21 +43,10 @@ class modRechercheEntreprise extends DolibarrModules
 	 * @param DoliDB $db Database handler
 	 */
 
-	const PRODUCTION = 1; // 1 prod | 0 developpement // la version webpack des js et css est dans le dossier dist
-	
 	public function __construct($db)
 	{
 		global $langs, $conf;
 		$this->db = $db;
-		
-		$this->pathJS = '';
-
-		if ( self::PRODUCTION === 1 ) {
-			$this->pathJS = 'dist/';
-		}
-		
-
-		//$this->production = 0; // 1 = prod, 0 = dev
 
 		// Id for module (must be unique).
 		// Use here a free id (See in Home -> System information -> Dolibarr for list of used modules id).
@@ -69,8 +58,6 @@ class modRechercheEntreprise extends DolibarrModules
 		// Family can be 'base' (core modules),'crm','financial','hr','projects','products','ecm','technic' (transverse modules),'interface' (link with external tools),'other','...'
 		// It is used to group modules by family in module setup page
 		$this->family = "other";
-		// Regroupement des modules disQutons dans une famille dédiée de la page admin/modules.php
-		$this->familyinfo = array('disqutons' => array('position' => '110', 'label' => 'Modules disQutons'));
 
 		// Module position in the family on 2 digits ('01', '10', '20', ...)
 		$this->module_position = '90';
@@ -86,9 +73,8 @@ class modRechercheEntreprise extends DolibarrModules
 		$this->descriptionlong = "RechercheEntrepriseDescription";
 
 		// Author
-		$this->editor_name = 'disQutons';
-		$this->editor_url = 'https://www.disqutons.fr';
-		$this->editor_squarred_logo = 'logo_disQutons.png@rechercheentreprise';
+		$this->editor_name = 'kuscoo';
+		$this->editor_url = 'https://github.com/kuscoo/dolibarr_module_rechercheentreprise';
 
 		// Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated', 'experimental_deprecated' or a version string like 'x.y.z'
 		$this->version = '1.0';
@@ -106,8 +92,6 @@ class modRechercheEntreprise extends DolibarrModules
 
 		// Define some features supported by module (triggers, login, substitutions, menus, css, etc...)
 		$this->module_parts = array(
-			//pathJS "dist/" or "" (webpack production in "dist/" [js & css])
-			'pathJS' => $this->pathJS,
 			// Set this to 1 if module has its own trigger directory (core/triggers)
 			'triggers' => 0,
 			// Set this to 1 if module has its own login method file (core/login)
@@ -128,12 +112,10 @@ class modRechercheEntreprise extends DolibarrModules
 			'theme' => 0,
 			// Set this to relative path of css file if module has its own css file
 			'css' => array(
-				'/custom/rechercheentreprise/js/' . $this->pathJS . 'doli_annuaires.css" defer ',//'/rechercheentreprise/js/doli_annuaires.css',
+				'/rechercheentreprise/js/dist/doli_annuaires.css',
 			),
 			// Set this to relative path of js file if module must load a js on all pages
-			'js' => array(
-				//'/custom/rechercheentreprise/js/doli_annuaires.js" async ',
-			),
+			'js' => array(),
 			// Set here all hooks context managed by module. To find available hook context, make a "grep -r '>initHooks(' *" on source code. You can also set hook context to 'all'
 			'hooks' => array(
 				  'data' => array(
@@ -178,11 +160,13 @@ class modRechercheEntreprise extends DolibarrModules
 		// Example: $this->const=array(1 => array('RECHERCHEENTREPRISE_MYNEWCONST1', 'chaine', 'myvalue', 'This is a constant to add', 1),
 		//                             2 => array('RECHERCHEENTREPRISE_MYNEWCONST2', 'chaine', 'myvalue', 'This is another constant to add', 0, 'current', 1)
 		// );
-		$this->const = array( 1 => array('RECHERCHEENTREPRISE_ANNUAIRE_ID', 'chaine', '0', '0 - recherche entreprise | 1 - sirene', 0, '0', 1), //BUG 'current' or 'allentities' aucun effet, Mettre imperativement 1 (sinon il ecrit les const 2 fois dans la base))
-								2 => array('RECHERCHEENTREPRISE_NB_BY_PAGE', 'chaine', '5', 'Nombre de resultats par page', 0, '0', 1),
-							 	3 => array('RECHERCHEENTREPRISE_NB_ETABLISSEMENT', 'chaine', '5', "Nombre d'etablissemnet par resultats 1 à 100", 0, '0', 1),
-								4 => array('RECHERCHEENTREPRISE_ACTIF_ONLY', 'chaine', '1', "Entrep. en activite", 0, '0', 1),
-								5 => array('RECHERCHEENTREPRISE_RADIUS', 'chaine', '1', "Rayon de recherche GPS <=50", 0, '0', 1),
+		$this->const = array(
+			// Le dernier paramètre à 0 conserve les réglages quand le module est désactivé
+			1 => array('RECHERCHEENTREPRISE_ANNUAIRE_ID', 'chaine', '0', '0 = Recherche d\'entreprises', 0, 'current', 0),
+			2 => array('RECHERCHEENTREPRISE_NB_BY_PAGE', 'chaine', '5', 'Nombre de résultats par page', 0, 'current', 0),
+			3 => array('RECHERCHEENTREPRISE_NB_ETABLISSEMENT', 'chaine', '5', 'Nombre d\'établissements par entreprise (1 à 100)', 0, 'current', 0),
+			4 => array('RECHERCHEENTREPRISE_ACTIF_ONLY', 'chaine', '1', 'Entreprises en activité uniquement', 0, 'current', 0),
+			5 => array('RECHERCHEENTREPRISE_RADIUS', 'chaine', '1', 'Rayon de recherche GPS en km (50 au maximum)', 0, 'current', 0),
 		);
 
 		// Some keys to add into the overwriting translation tables
