@@ -28,6 +28,8 @@ require_once DOL_DOCUMENT_ROOT.'/core/lib/geturl.lib.php';
  */
 class RechercheEntrepriseApiException extends Exception
 {
+	/** @var int Délai demandé par l'API avant la requête suivante, en secondes (0 si aucun) */
+	public $retryafter = 0;
 }
 
 /**
@@ -37,8 +39,35 @@ class RechercheEntrepriseApi
 {
 	const URL = 'https://recherche-entreprises.api.gouv.fr/search';
 
-	/** Pause avant chaque appel, en microsecondes : l'API accepte 7 requêtes par seconde */
+	/** Intervalle entre deux requêtes, en microsecondes : l'API accepte 7 requêtes par seconde */
 	const DELAY = 200000;
+
+	/** L'API demande un User-Agent explicite. Il ne contient aucune donnée sur l'installation. */
+	const USER_AGENT = 'Dolibarr module RechercheEntreprise';
+
+	/**
+	 * Attend son tour. L'intervalle est commun à toutes les analyses en cours sur ce Dolibarr.
+	 *
+	 * @return void
+	 */
+	private static function throttle()
+	{
+		$dir = DOL_DATA_ROOT.'/rechercheentreprise/temp';
+		dol_mkdir($dir);
+		$handle = @fopen($dir.'/api.lock', 'c+');
+		if (!$handle || !flock($handle, LOCK_EX)) {
+			usleep(self::DELAY);
+			return;
+		}
+		$elapsed = (int) ((microtime(true) - (float) stream_get_contents($handle)) * 1000000);
+		if ($elapsed < self::DELAY) {
+			usleep(min(self::DELAY, self::DELAY - $elapsed));
+		}
+		ftruncate($handle, 0);
+		rewind($handle);
+		fwrite($handle, sprintf('%.6F', microtime(true)));
+		fclose($handle); // Libère aussi le verrou
+	}
 
 	/**
 	 * Texte d'une donnée de l'API : vide si elle manque ou si elle est masquée ([ND], [NON-DIFFUSIBLE], [PROTÉGÉ])
@@ -96,8 +125,17 @@ class RechercheEntrepriseApi
 	 */
 	public function search($params)
 	{
-		usleep(self::DELAY);
-		$result = getURLContent(self::URL.'?'.http_build_query($params), 'GET', '', 1, array('Accept: application/json'), array('https'));
+		self::throttle();
+		$retryafter = 0;
+		// Lecture de l'en-tête Retry-After, en secondes ou sous forme de date (option ignorée par les anciennes versions de Dolibarr)
+		$options = !defined('CURLOPT_HEADERFUNCTION') ? array() : array(CURLOPT_HEADERFUNCTION => function ($ch, $header) use (&$retryafter) {
+			if (preg_match('/^Retry-After:\s*(.+?)\s*$/i', $header, $reg)) {
+				$retryafter = ctype_digit($reg[1]) ? (int) $reg[1] : max(0, (int) strtotime($reg[1]) - time());
+			}
+			return strlen($header);
+		});
+		$headers = array('Accept: application/json', 'User-Agent: '.self::USER_AGENT);
+		$result = getURLContent(self::URL.'?'.http_build_query($params), 'GET', '', 1, $headers, array('https'), 0, -1, 0, 0, $options);
 		$code = empty($result['http_code']) ? 0 : (int) $result['http_code'];
 		if ($code == 400) {
 			// Critère refusé, par exemple un code postal qui n'existe pas : ne doit pas arrêter toute l'analyse
@@ -106,7 +144,9 @@ class RechercheEntrepriseApi
 		}
 		$data = $code == 200 ? json_decode($result['content'], true) : null;
 		if (!is_array($data) || !isset($data['results']) || !is_array($data['results'])) {
-			throw new RechercheEntrepriseApiException('HTTP '.$code.' '.(empty($result['curl_error_msg']) ? '' : $result['curl_error_msg']), $code);
+			$exception = new RechercheEntrepriseApiException('HTTP '.$code.' '.(empty($result['curl_error_msg']) ? '' : $result['curl_error_msg']), $code);
+			$exception->retryafter = $retryafter;
+			throw $exception;
 		}
 		return $data['results'];
 	}

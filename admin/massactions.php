@@ -113,7 +113,7 @@ if (($action == 'start' || $action == 'batch') && $_SERVER['REQUEST_METHOD'] == 
 	$ids = array_slice(array_filter(array_map('intval', explode(',', GETPOST('ids', 'alphanohtml')))), 0, $limit);
 	if ($action == 'start') {
 		$ok = $massaction->clear($operation, $ids);
-		$result = array('total' => $massaction->countToAnalyze($operation, $scope, $ids), 'error' => $ok ? 0 : 500);
+		$result = array('total' => $massaction->countToAnalyze($operation, $scope, $ids), 'error' => $ok ? '' : $massaction->databaseError());
 	} else {
 		$result = $massaction->analyzeBatch($operation, $scope, GETPOSTINT('lastid'), $ids);
 		if ($result['done'] && !$ids) {
@@ -192,6 +192,14 @@ print dol_get_fiche_head(rechercheentrepriseAdminPrepareHead(), 'massactions', $
 
 print '<p class="opacitymedium">'.$langs->trans('RechercheEntrepriseMassIntro').'</p>';
 
+if (!$massaction->isTableReady()) {
+	print '<div class="error">'.$langs->trans('RechercheEntrepriseMassTableMissing').'</div>';
+	print dol_get_fiche_end();
+	llxFooter();
+	$db->close();
+	exit;
+}
+
 if ($operation === '') {
 	// Tableau des actions
 	print '<div class="div-table-responsive"><table class="noborder centpercent"><tr class="liste_titre">';
@@ -230,7 +238,7 @@ if ($withscore) {
 	print '<p><a href="'.dol_escape_htmltag(dol_buildpath('/rechercheentreprise/admin/setup.php', 1)).'#re_score_help">'.$langs->trans('RechercheEntrepriseScoreLink').'</a></p>';
 }
 $texts = array();
-foreach (array('Progress', 'Waiting', 'Failed', 'Stopped') as $key) {
+foreach (array('Progress', 'Waiting', 'Failed', 'Stopped', 'Server') as $key) {
 	$texts[lcfirst($key)] = $langs->transnoentitiesnoconv('RechercheEntrepriseMass'.$key, '%s', '%s');
 }
 print '<div id="re_analysis" data-url="'.dol_escape_htmltag($pageurl).'" data-token="'.currentToken().'" data-operation="'.$operation.'" data-texts="'.htmlspecialchars(json_encode($texts), ENT_QUOTES, 'UTF-8').'">';

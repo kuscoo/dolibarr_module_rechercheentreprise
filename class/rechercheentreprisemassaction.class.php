@@ -259,6 +259,26 @@ class RechercheEntrepriseMassAction
 	}
 
 	/**
+	 * La table est créée et mise à jour à l'activation du module
+	 *
+	 * @return	bool
+	 */
+	public function isTableReady()
+	{
+		$resql = $this->db->DDLDescTable($this->db->prefix().'rechercheentreprise_proposal', 'score');
+		return $resql && $this->db->num_rows($resql) > 0;
+	}
+
+	/**
+	 * @return	string	Message de la dernière erreur de la base de données
+	 */
+	public function databaseError()
+	{
+		global $langs;
+		return $langs->transnoentitiesnoconv('RechercheEntrepriseMassDatabaseError', $this->db->lasterror());
+	}
+
+	/**
 	 * Mémorise la date de la dernière analyse complète, même si elle n'a rien trouvé
 	 *
 	 * @param	string	$operation	Action
@@ -287,18 +307,20 @@ class RechercheEntrepriseMassAction
 	 * @param	string	$scope		Tiers concernés
 	 * @param	int		$lastid		Dernier tiers déjà analysé
 	 * @param	int[]	$ids		Tiers indéterminés choisis
-	 * @return	array{lastid:int,processed:int,done:bool,error:int}		error : 0 ou code HTTP de l'API
+	 * @return	array{lastid:int,processed:int,done:bool,error:string,fatal:bool,retryafter:int}	error : message, fatal : inutile de réessayer
 	 */
 	public function analyzeBatch($operation, $scope, $lastid, $ids = array())
 	{
-		$result = array('lastid' => $lastid, 'processed' => 0, 'done' => false, 'error' => 0);
+		global $langs;
+
+		$result = array('lastid' => $lastid, 'processed' => 0, 'done' => false, 'error' => '', 'fatal' => false, 'retryafter' => 0);
 
 		$select = "s.rowid, s.nom as name, s.address, s.zip, s.town, s.siren, s.siret, s.ape, s.tva_intra, s.idprof6, s.fk_forme_juridique, s.fk_effectif, s.fk_typent";
 		$sql = $this->sqlThirdparties($select, $this->sqlOperation($operation, $ids), $scope)." AND s.rowid > ".((int) $lastid);
 		$resql = $this->db->query($sql.$this->db->order('s.rowid', 'ASC').$this->db->plimit(self::BATCH));
 		if (!$resql) {
-			$this->errors[] = $this->db->lasterror();
-			$result['error'] = 500;
+			$result['error'] = $this->databaseError();
+			$result['fatal'] = true;
 			return $result;
 		}
 		$rows = array();
@@ -312,12 +334,20 @@ class RechercheEntrepriseMassAction
 			} catch (RechercheEntrepriseApiException $e) {
 				// Ce tiers sera repris à l'appel suivant
 				dol_syslog(__METHOD__.' '.$e->getMessage(), LOG_WARNING);
-				$result['error'] = $e->getCode() ?: 503;
+				if ($e->getCode() == 429) {
+					$result['error'] = $langs->transnoentitiesnoconv('RechercheEntrepriseMassLimited');
+				} elseif ($e->getCode()) {
+					$result['error'] = $langs->transnoentitiesnoconv('RechercheEntrepriseMassUnavailable', $e->getCode());
+				} else {
+					$result['error'] = $langs->transnoentitiesnoconv('RechercheEntrepriseMassUnreachable');
+				}
+				$result['retryafter'] = $e->retryafter;
 				return $result;
 			}
 			foreach ($proposals as $proposal) {
 				if (!$this->insert($operation, (int) $row->rowid, $proposal)) {
-					$result['error'] = 500;
+					$result['error'] = $this->databaseError();
+					$result['fatal'] = true;
 					return $result;
 				}
 			}
