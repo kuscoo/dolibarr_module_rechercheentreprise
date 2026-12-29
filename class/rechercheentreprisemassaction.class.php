@@ -90,6 +90,7 @@ class RechercheEntrepriseMassAction
 	const SCORE_TOWN = 15;
 	const SCORE_ADDRESS = 20;
 	const SCORE_STREET = 10;	// Même voie, mais autre numéro
+	const SCORE_MIN_NAME = 25;	// En dessous, le lieu ne compte pas : autre entreprise à la même adresse
 
 	/** @var DoliDB */
 	private $db;
@@ -592,6 +593,9 @@ class RechercheEntrepriseMassAction
 			}
 		}
 		$score = self::SCORE_NAME * $similarity;
+		if ($score < self::SCORE_MIN_NAME) {
+			return (int) round($score);
+		}
 
 		$address = RechercheEntrepriseApi::address($establishment);
 		$zip = preg_replace('/\s/', '', (string) $row->zip);
