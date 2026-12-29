@@ -87,6 +87,7 @@ class RechercheEntrepriseMassAction
 	/** Taux de correspondance : points de chaque critère, 100 au total */
 	const SCORE_NAME = 50;
 	const SCORE_ZIP = 15;
+	const SCORE_ZIP_AREA = 10;	// Trois premiers chiffres seulement, notamment avec un Cedex
 	const SCORE_TOWN = 15;
 	const SCORE_ADDRESS = 20;
 	const SCORE_STREET = 10;	// Même voie, mais autre numéro
@@ -437,13 +438,10 @@ class RechercheEntrepriseMassAction
 			return array($this->info('RechercheEntrepriseMassNameTooShort'));
 		}
 		$zip = preg_match('/^\d{5}$/', trim((string) $row->zip)) ? trim((string) $row->zip) : '';
-		$params = array('q' => dol_substr($name, 0, 100), 'etat_administratif' => 'A', 'per_page' => 3, 'limite_matching_etablissements' => 10);
-		if ($zip) {
-			$params['code_postal'] = $zip;
-		}
+		$search = $this->searchByName($row, $zip);
 
 		$proposals = array();
-		foreach ($this->api->search($params) as $company) {
+		foreach ($search['companies'] as $company) {
 			// Établissement ouvert qui correspond le mieux, le siège à égalité
 			$establishment = array();
 			$score = -1;
@@ -461,12 +459,19 @@ class RechercheEntrepriseMassAction
 			if (!preg_match('/^\d{14}$/', $siret)) {
 				continue;
 			}
+			// Recherche élargie au département : seulement les établissements proches
+			if ($search['widened'] && !self::zipScore($row, $establishment) && !self::isSameTown($row, $establishment)) {
+				continue;
+			}
 			$apiname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
 			$info = $apiname.' - '.RechercheEntrepriseApi::text($establishment['adresse'] ?? '');
 			$proposals[] = array('field' => 'siret', 'old' => '', 'new' => $siret, 'info' => $info, 'score' => $score);
 		}
 
-		return $proposals ? $proposals : array($this->info('RechercheEntrepriseMassNoMatch'));
+		usort($proposals, function ($a, $b) {
+			return $b['score'] - $a['score'];
+		});
+		return $proposals ? array_slice($proposals, 0, 3) : array($this->info('RechercheEntrepriseMassNoMatch'));
 	}
 
 	/**
@@ -569,6 +574,81 @@ class RechercheEntrepriseMassAction
 	}
 
 	/**
+	 * Points du code postal. Avec un Cedex, le code de l'API et celui de la fiche peuvent différer.
+	 *
+	 * @param	stdClass				$row			Tiers
+	 * @param	array<string,mixed>		$establishment	Établissement de l'API
+	 * @return	int
+	 */
+	private static function zipScore($row, $establishment)
+	{
+		$zip = preg_replace('/\s/', '', (string) $row->zip);
+		$zips = array_filter(array(RechercheEntrepriseApi::text($establishment['cedex'] ?? ''), RechercheEntrepriseApi::text($establishment['code_postal'] ?? '')));
+		if ($zip !== '' && in_array($zip, $zips, true)) {
+			return self::SCORE_ZIP;
+		}
+		foreach ($zips as $candidate) {
+			if (preg_match('/^\d{5}$/', $zip) && substr($candidate, 0, 3) === substr($zip, 0, 3)) {
+				return self::SCORE_ZIP_AREA;
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * @param	stdClass				$row			Tiers
+	 * @param	array<string,mixed>		$establishment	Établissement de l'API
+	 * @return	bool
+	 */
+	private static function isSameTown($row, $establishment)
+	{
+		$town = self::compareTown((string) $row->town);
+		$towns = array(self::compareTown(RechercheEntrepriseApi::text($establishment['libelle_cedex'] ?? '')), self::compareTown(RechercheEntrepriseApi::text($establishment['libelle_commune'] ?? '')));
+		return $town !== '' && in_array($town, $towns, true);
+	}
+
+	/**
+	 * Nom sans forme juridique : l'API ne trouve pas « SARL Boulangerie Martin »
+	 *
+	 * @param	string	$name	Nom du tiers
+	 * @return	string			Vide s'il ne reste pas assez de texte ou si rien n'est à retirer
+	 */
+	private static function withoutLegalForm($name)
+	{
+		$undotted = preg_replace('/\.(?=\w(\.|\b))|(?<=\b\w)\./u', '', $name); // S.A.R.L.
+		$short = preg_replace('/(?<![\p{L}\p{N}])('.str_replace(' ', '|', self::LEGAL_WORDS).'|Société)(?![\p{L}\p{N}])/iu', ' ', $undotted);
+		$short = trim(preg_replace('/\s+/', ' ', (string) $short), " -,()");
+		return ($short !== $name && dol_strlen($short) >= 3) ? $short : '';
+	}
+
+	/**
+	 * Recherche par nom, élargie peu à peu tant que rien n'est trouvé :
+	 * nom et code postal, puis nom sans forme juridique, puis département (code Cedex ou voisin)
+	 *
+	 * @param	stdClass	$row	Tiers
+	 * @param	string		$zip	Code postal, ou vide
+	 * @return	array{companies:array<int,array<string,mixed>>,widened:bool}
+	 * @throws	RechercheEntrepriseApiException
+	 */
+	private function searchByName($row, $zip)
+	{
+		$names = array_filter(array(trim((string) $row->name), self::withoutLegalForm(trim((string) $row->name))));
+		$params = array('etat_administratif' => 'A', 'per_page' => 3, 'limite_matching_etablissements' => 10);
+		foreach ($names as $name) {
+			$companies = $this->api->search(array('q' => dol_substr($name, 0, 100)) + $params + ($zip ? array('code_postal' => $zip) : array()));
+			if ($companies) {
+				return array('companies' => $companies, 'widened' => false);
+			}
+		}
+		if (!$zip) {
+			return array('companies' => array(), 'widened' => false);
+		}
+		$department = substr($zip, 0, 2) == '20' ? '2A,2B' : substr($zip, 0, substr($zip, 0, 2) == '97' ? 3 : 2);
+		$params['per_page'] = 10;
+		return array('companies' => $this->api->search(array('q' => dol_substr(end($names), 0, 100), 'departement' => $department) + $params), 'widened' => true);
+	}
+
+	/**
 	 * Taux de correspondance entre un tiers et un établissement.
 	 * Une information absente de la fiche du tiers ne rapporte aucun point : elle ne peut pas être vérifiée.
 	 *
@@ -598,12 +678,8 @@ class RechercheEntrepriseMassAction
 		}
 
 		$address = RechercheEntrepriseApi::address($establishment);
-		$zip = preg_replace('/\s/', '', (string) $row->zip);
-		if ($zip !== '' && in_array($zip, array($address['zip'], RechercheEntrepriseApi::text($establishment['code_postal'] ?? '')), true)) {
-			$score += self::SCORE_ZIP;
-		}
-		$town = self::compareTown((string) $row->town);
-		if ($town !== '' && in_array($town, array(self::compareTown($address['town']), self::compareTown(RechercheEntrepriseApi::text($establishment['libelle_commune'] ?? ''))), true)) {
+		$score += self::zipScore($row, $establishment);
+		if (self::isSameTown($row, $establishment)) {
 			$score += self::SCORE_TOWN;
 		}
 		if (trim((string) $row->address) !== '' && $address['address'] !== '') {
