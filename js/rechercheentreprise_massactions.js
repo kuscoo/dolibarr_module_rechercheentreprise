@@ -52,6 +52,8 @@ async function analyze(ids = "") {
 	buttons.forEach((button) => { button.disabled = true; });
 	stop.style.display = "";
 	progress.hidden = false;
+	// Lancée depuis la liste des tiers indéterminés, l'analyse serait hors de l'écran
+	analysis.scrollIntoView({ block: "center" });
 	try {
 		const { total, error } = await call("start", params);
 		if (error) throw new Error(error);

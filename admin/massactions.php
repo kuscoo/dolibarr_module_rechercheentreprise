@@ -243,8 +243,9 @@ print $langs->trans('RechercheEntrepriseMassScope').' ';
 $scopes = array('all' => $langs->trans('RechercheEntrepriseMassScopeAll'), 'customer' => $langs->trans('RechercheEntrepriseMassScopeCustomer'), 'supplier' => $langs->trans('RechercheEntrepriseMassScopeSupplier'));
 print $form->selectarray('re_scope', $scopes, 'all', 0, 0, 0, '', 0, 0, 0, '', 'minwidth200');
 print ' <button type="button" class="button" id="re_start">'.$langs->trans('RechercheEntrepriseMassAnalyze').'</button>';
-print ' <button type="button" class="button button-cancel" id="re_stop" style="display: none">'.$langs->trans('RechercheEntrepriseMassStop').'</button>';
-print ' <progress id="re_progress" value="0" max="1" hidden></progress> <span id="re_message" aria-live="polite"></span>';
+// Avancement, sur sa propre ligne
+print '<div style="margin-top: 10px"><progress id="re_progress" value="0" max="1" hidden></progress> <span id="re_message" aria-live="polite"></span>';
+print ' <button type="button" class="button button-cancel" id="re_stop" style="display: none">'.$langs->trans('RechercheEntrepriseMassStop').'</button></div>';
 print '</div><br>';
 
 // Résultats
