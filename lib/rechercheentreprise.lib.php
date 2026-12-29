@@ -44,6 +44,11 @@ function rechercheentrepriseAdminPrepareHead()
 	$head[$h][2] = 'settings';
 	$h++;
 
+	$head[$h][0] = dol_buildpath("/rechercheentreprise/admin/mapping.php", 1);
+	$head[$h][1] = $langs->trans("RechercheEntrepriseMapping");
+	$head[$h][2] = 'mapping';
+	$h++;
+
 	/*
 	$head[$h][0] = dol_buildpath("/rechercheentreprise/admin/myobject_extrafields.php", 1);
 	$head[$h][1] = $langs->trans("ExtraFields");

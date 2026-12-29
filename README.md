@@ -25,7 +25,8 @@ La page de configuration du module permet de choisir :
 - la recherche limitée ou non aux entreprises en activité
 - le rayon de recherche autour d'un point GPS (50 km maximum)
 - la casse du nom et du nom alternatif, et celle de l'adresse et de la ville : majuscules initiales, première lettre seulement ou tel quel (l'API fournit des textes en majuscules et sans accents)
-- l'effectif et le type de tiers à utiliser dans vos dictionnaires
+
+L'onglet « Correspondance » permet de choisir l'effectif et le type de tiers à utiliser dans vos dictionnaires.
 
 Les dictionnaires de Dolibarr ne sont jamais modifiés : si une entrée a été supprimée ou désactivée, le champ reste vide et un message l'indique.
 

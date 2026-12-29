@@ -61,6 +61,8 @@ RechercheEntrepriseDescription = Search for a French company and prefill the thi
 #
 # Mapping with the dictionaries
 #
+RechercheEntrepriseMapping = Mapping
+RechercheEntrepriseMappingHelp = Choose the entry of your dictionaries to use for each value given by the API. The workforce and the third-party type are filled only when they are empty.
 RECHERCHEENTREPRISE_WORKFORCE_TITLE = Workforce: mapping with the dictionary
 RECHERCHEENTREPRISE_TYPE_TITLE = Third-party type: mapping with the dictionary
 RECHERCHEENTREPRISE_WORKFORCE_00 = 0 employees
