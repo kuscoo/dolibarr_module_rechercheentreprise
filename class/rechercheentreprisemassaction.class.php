@@ -223,6 +223,28 @@ class RechercheEntrepriseMassAction
 	}
 
 	/**
+	 * Mémorise la date de la dernière analyse complète, même si elle n'a rien trouvé
+	 *
+	 * @param	string	$operation	Action
+	 * @return	void
+	 */
+	public function setLastAnalysis($operation)
+	{
+		global $conf;
+		require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
+		dolibarr_set_const($this->db, 'RECHERCHEENTREPRISE_MASS_LAST_'.strtoupper($operation), (string) dol_now(), 'chaine', 0, '', $conf->entity);
+	}
+
+	/**
+	 * @param	string	$operation	Action
+	 * @return	int					Date de la dernière analyse complète, 0 si aucune
+	 */
+	public function getLastAnalysis($operation)
+	{
+		return getDolGlobalInt('RECHERCHEENTREPRISE_MASS_LAST_'.strtoupper($operation));
+	}
+
+	/**
 	 * Analyse les tiers suivants
 	 *
 	 * @param	string	$operation	Action

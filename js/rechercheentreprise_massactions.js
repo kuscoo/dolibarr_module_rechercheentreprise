@@ -47,7 +47,7 @@ async function call(action, params) {
 
 async function analyze(ids = "") {
 	const params = { scope: ids ? "all" : document.getElementById("re_scope").value, ids };
-	const buttons = document.querySelectorAll("#re_start, #re_search_unknown, .re_form button");
+	const buttons = document.querySelectorAll("#re_operation, #re_scope, #re_start, #re_search_unknown, .re_form button");
 	stopped = false;
 	buttons.forEach((button) => { button.disabled = true; });
 	stop.style.display = "";
@@ -82,6 +82,13 @@ async function analyze(ids = "") {
 		stop.style.display = "none";
 	}
 }
+
+// Changer d'action ouvre sa page, avec son aide et ses propositions (jQuery : événement émis par select2)
+window.jQuery("#re_operation").on("change", (event) => {
+	const url = new URL(analysis.dataset.url, window.location.href);
+	url.searchParams.set("operation", event.target.value);
+	window.location.href = url.href;
+});
 
 start.addEventListener("click", () => analyze());
 stop.addEventListener("click", () => {
