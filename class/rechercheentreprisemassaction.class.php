@@ -237,13 +237,17 @@ class RechercheEntrepriseMassAction
 	 * Efface les propositions en attente avant une nouvelle analyse. L'historique est conservé.
 	 *
 	 * @param	string	$operation	Action
+	 * @param	int[]	$ids		Seulement pour ces tiers
 	 * @return	bool
 	 */
-	public function clear($operation)
+	public function clear($operation, $ids = array())
 	{
 		global $conf;
 		$sql = "DELETE FROM ".$this->db->prefix()."rechercheentreprise_proposal WHERE entity = ".((int) $conf->entity);
 		$sql .= " AND operation = '".$this->db->escape($operation)."' AND status <> ".self::STATUS_APPLIED;
+		if ($ids) {
+			$sql .= " AND fk_soc IN (".$this->db->sanitize(implode(',', array_map('intval', $ids))).")";
+		}
 		return (bool) $this->db->query($sql);
 	}
 
