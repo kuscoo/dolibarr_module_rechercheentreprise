@@ -14,7 +14,7 @@ Module permettant de rechercher une entreprise ou une association française dep
 ## Installation
 Copiez les fichiers du module dans le dossier `custom/rechercheentreprise` de votre Dolibarr, puis activez le module depuis `Accueil > Configuration > Modules/Applications`.
 
-Le dossier doit s'appeler exactement `rechercheentreprise` et se trouver dans `/custom/`, à la racine du site : ce chemin est inscrit dans les fichiers JavaScript.
+Le dossier doit s'appeler exactement `rechercheentreprise`. Dolibarr peut être installé à la racine du site ou dans un sous-dossier.
 
 Si le module Fetch Annuaires est installé, il est désactivé automatiquement à l'activation de celui-ci : les deux ne peuvent pas fonctionner ensemble. Ses réglages ne sont pas repris.
 
