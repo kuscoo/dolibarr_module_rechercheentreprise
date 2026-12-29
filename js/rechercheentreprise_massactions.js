@@ -25,8 +25,8 @@ const stop = document.getElementById("re_stop");
 const progress = document.getElementById("re_progress");
 const message = document.getElementById("re_message");
 
-const MAX_RETRIES = 5;
-const RETRY_DELAY = 5000;
+/** Attente avant chaque nouvel essai, en secondes, sauf si l'API en demande une plus longue */
+const RETRY_DELAYS = [5, 10, 20, 30, 30];
 
 let stopped = false;
 
@@ -41,7 +41,7 @@ function format(text, ...values) {
 async function call(action, params) {
 	const body = new URLSearchParams({ token: analysis.dataset.token, action, operation: analysis.dataset.operation, ...params });
 	const response = await fetch(analysis.dataset.url, { method: "POST", body });
-	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	if (!response.ok) throw new Error(format(texts.server, response.status));
 	return response.json();
 }
 
@@ -69,9 +69,12 @@ async function analyze(ids = "") {
 			progress.value = count;
 			if (result.error) {
 				// Limite de requêtes atteinte ou panne passagère : on attend, puis on reprend au même tiers
-				if (++retries > MAX_RETRIES) throw new Error(result.error);
-				message.textContent = texts.waiting;
-				await wait(RETRY_DELAY);
+				if (result.fatal || retries >= RETRY_DELAYS.length) throw new Error(result.error);
+				const delay = Math.max(RETRY_DELAYS[retries++], result.retryafter);
+				for (let left = delay; left > 0 && !stopped; left--) {
+					message.textContent = `${result.error} ${format(texts.waiting, left)}`;
+					await wait(1000);
+				}
 				continue;
 			}
 			retries = 0;
