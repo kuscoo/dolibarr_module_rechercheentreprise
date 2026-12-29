@@ -60,6 +60,11 @@ function rechercheentrepriseAdminPrepareHead()
 	$h++;
 	*/
 
+	$head[$h][0] = dol_buildpath("/rechercheentreprise/admin/massactions.php", 1);
+	$head[$h][1] = $langs->trans("RechercheEntrepriseMassActions");
+	$head[$h][2] = 'massactions';
+	$h++;
+
 	$head[$h][0] = dol_buildpath("/rechercheentreprise/admin/about.php", 1);
 	$head[$h][1] = 'Documentation';//$langs->trans("About");
 	$head[$h][2] = 'about';
@@ -78,4 +83,52 @@ function rechercheentrepriseAdminPrepareHead()
 	complete_head_from_modules($conf, $langs, null, $head, $h, 'rechercheentreprise@rechercheentreprise', 'remove');
 
 	return $head;
+}
+
+/**
+ * Liens vers les pages d'une liste
+ *
+ * @param	string	$url		Adresse de la page, avec déjà un paramètre
+ * @param	string	$param		Nom du paramètre
+ * @param	int		$page		Page affichée, à partir de 0
+ * @param	int		$limit		Lignes par page
+ * @param	int		$total		Nombre de lignes
+ * @return	string
+ */
+function rechercheentreprisePagination($url, $param, $page, $limit, $total)
+{
+	$last = (int) ceil($total / $limit) - 1;
+	if ($last < 1) {
+		return '';
+	}
+	$out = '<div class="center">';
+	if ($page > 0) {
+		$out .= '<a href="'.dol_escape_htmltag($url.'&'.$param.'='.($page - 1)).'">&laquo;</a> ';
+	}
+	$out .= ($page + 1).' / '.($last + 1);
+	if ($page < $last) {
+		$out .= ' <a href="'.dol_escape_htmltag($url.'&'.$param.'='.($page + 1)).'">&raquo;</a>';
+	}
+	return $out.'</div>';
+}
+
+/**
+ * Explication du taux de correspondance de l'action « Retrouver les SIREN/SIRET »
+ *
+ * @return string	HTML
+ */
+function rechercheentrepriseScoreHelp()
+{
+	global $langs;
+
+	dol_include_once('/rechercheentreprise/class/rechercheentreprisemassaction.class.php');
+
+	$out = '<div class="info" id="re_score_help"><strong>'.$langs->trans('RechercheEntrepriseMassScore').'</strong><br>';
+	$out .= $langs->trans('RechercheEntrepriseScoreIntro').'<ul>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreName', RechercheEntrepriseMassAction::SCORE_NAME).'</li>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreZip', RechercheEntrepriseMassAction::SCORE_ZIP, RechercheEntrepriseMassAction::SCORE_ZIP_AREA).'</li>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreTown', RechercheEntrepriseMassAction::SCORE_TOWN).'</li>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreAddress', RechercheEntrepriseMassAction::SCORE_ADDRESS, RechercheEntrepriseMassAction::SCORE_STREET).'</li>';
+	$out .= '</ul>'.$langs->trans('RechercheEntrepriseScoreNote', RechercheEntrepriseMassAction::SCORE_MIN_NAME, RechercheEntrepriseMassAction::SCORE_NAME).'</div>';
+	return $out;
 }

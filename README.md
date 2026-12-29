@@ -32,13 +32,24 @@ L'onglet « Correspondance » permet de choisir l'effectif et le type de tiers �
 
 Les dictionnaires de Dolibarr ne sont jamais modifiés : si une entrée a été supprimée ou désactivée, le champ reste vide et un message l'indique.
 
+## Actions de masse
+L'onglet « Actions de masse » de la configuration, réservé aux administrateurs, traite les tiers français déjà enregistrés :
+- compléter les champs vides des tiers ayant un SIREN ou un SIRET
+- remplacer les anciens codes NAF par les codes NAF 2025
+- retrouver les SIREN et SIRET manquants, d'après le nom et le code postal
+- repérer les entreprises cessées et les établissements fermés
+
+L'analyse ne modifie rien : elle prépare des propositions, et seules les lignes cochées sont appliquées. Un export CSV donne les valeurs avant et après.
+
+Les particuliers (type « Particulier », ou tiers lié à un adhérent personne physique) sont exclus de la recherche par nom. Les tiers dont la nature est inconnue ne sont recherchés que si vous les cochez.
+
 ## Limites
 - La recherche ne porte que sur les entreprises et associations françaises.
 - L'API est limitée à 7 requêtes par seconde et par adresse IP. Le module ne contrôle pas cette limite, qui peut être atteinte si de nombreux utilisateurs partagent la même connexion.
 - L'API ne donne pas accès à toute la base Sirene : la liste des établissements d'une entreprise peut être incomplète.
 
 ## Données utilisées
-Les recherches sont envoyées par le navigateur de l'utilisateur à l'[API Recherche d'entreprises](https://www.data.gouv.fr/dataservices/api-recherche-dentreprises/), qui s'appuie notamment sur la base Sirene de l'Insee.
+Les recherches faites depuis une fiche tiers sont envoyées par le navigateur de l'utilisateur, et celles des actions de masse par le serveur Dolibarr, à l'[API Recherche d'entreprises](https://www.data.gouv.fr/dataservices/api-recherche-dentreprises/), qui s'appuie notamment sur la base Sirene de l'Insee.
 
 - API Recherche d'entreprises : [Licence Ouverte etalab-2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md)
 - INPI : [conditions générales d'utilisation](https://data.inpi.fr/content/editorial/cgu)
