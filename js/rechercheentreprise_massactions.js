@@ -18,8 +18,8 @@
  * Actions de masse : analyse par petits lots, avec avancement, arrêt et reprise.
  */
 
-const box = document.getElementById("re_analysis");
-const texts = JSON.parse(box.dataset.texts);
+const analysis = document.getElementById("re_analysis");
+const texts = JSON.parse(analysis.dataset.texts);
 const start = document.getElementById("re_start");
 const stop = document.getElementById("re_stop");
 const progress = document.getElementById("re_progress");
@@ -39,8 +39,8 @@ function format(text, ...values) {
 }
 
 async function call(action, params) {
-	const body = new URLSearchParams({ token: box.dataset.token, action, operation: box.dataset.operation, ...params });
-	const response = await fetch(box.dataset.url, { method: "POST", body });
+	const body = new URLSearchParams({ token: analysis.dataset.token, action, operation: analysis.dataset.operation, ...params });
+	const response = await fetch(analysis.dataset.url, { method: "POST", body });
 	if (!response.ok) throw new Error(`HTTP ${response.status}`);
 	return response.json();
 }
@@ -75,7 +75,7 @@ async function analyze(ids = "") {
 			retries = 0;
 			if (result.done) break;
 		}
-		window.location.href = box.dataset.url;
+		window.location.href = analysis.dataset.url;
 	} catch (error) {
 		message.textContent = format(texts.failed, error.message);
 		buttons.forEach((button) => { button.disabled = false; });
@@ -94,12 +94,12 @@ document.getElementById("re_search_unknown")?.addEventListener("click", () => {
 	if (checked.length) analyze(checked.join(","));
 });
 
-document.querySelector(".re_checkall")?.addEventListener("change", (event) => {
-	event.target.closest("table").querySelectorAll("[name='toselect[]']").forEach((input) => { input.checked = event.target.checked; });
-});
+document.querySelectorAll(".re_checkall").forEach((box) => box.addEventListener("change", () => {
+	box.closest("table").querySelectorAll("[name='toselect[]']").forEach((input) => { input.checked = box.checked; });
+}));
 
 // Retrouver les SIREN/SIRET : une seule entreprise par tiers
-if (box.dataset.operation === "find") {
+if (analysis.dataset.operation === "find") {
 	document.querySelectorAll("[data-thirdparty]").forEach((input) => input.addEventListener("change", () => {
 		if (!input.checked) return;
 		document.querySelectorAll(`[data-thirdparty="${input.dataset.thirdparty}"]`).forEach((other) => { other.checked = other === input; });

@@ -92,7 +92,7 @@ $pageurl = dol_buildpath('/rechercheentreprise/admin/massactions.php', 1).'?oper
 if (($action == 'start' || $action == 'batch') && $_SERVER['REQUEST_METHOD'] == 'POST') {
 	$ids = array_slice(array_filter(array_map('intval', explode(',', GETPOST('ids', 'alphanohtml')))), 0, $limit);
 	if ($action == 'start') {
-		$ok = $massaction->clear($operation);
+		$ok = $massaction->clear($operation, $ids);
 		$result = array('total' => $massaction->countToAnalyze($operation, $scope, $ids), 'error' => $ok ? 0 : 500);
 	} else {
 		$result = $massaction->analyzeBatch($operation, $scope, GETPOSTINT('lastid'), $ids);
@@ -242,7 +242,7 @@ if ($operation == RechercheEntrepriseMassAction::FIND) {
 		print '<form method="POST" action="'.dol_escape_htmltag($pageurl).'" class="re_form" id="re_unknown" data-confirm="'.dol_escape_htmltag($langs->transnoentitiesnoconv('RechercheEntrepriseMassConfirmPrivate', '%s')).'">';
 		print '<input type="hidden" name="token" value="'.newToken().'">';
 		print '<input type="hidden" name="action" value="markprivate">';
-		print '<div class="div-table-responsive"><table class="noborder centpercent"><tr class="liste_titre"><td style="width: 40px"></td><td>'.$langs->trans('ThirdParty').'</td><td>'.$langs->trans('Town').'</td></tr>';
+		print '<div class="div-table-responsive"><table class="noborder centpercent"><tr class="liste_titre"><td class="center" style="width: 40px"><input type="checkbox" class="re_checkall" title="'.dol_escape_htmltag($langs->trans('RechercheEntrepriseMassCheckAll')).'" aria-label="'.dol_escape_htmltag($langs->trans('RechercheEntrepriseMassCheckAll')).'"></td><td>'.$langs->trans('ThirdParty').'</td><td>'.$langs->trans('Town').'</td></tr>';
 		foreach ($massaction->fetchUnknown($limit, $unknownpage * $limit) as $row) {
 			$static->id = (int) $row->rowid;
 			$static->name = $row->name;
