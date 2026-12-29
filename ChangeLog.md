@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Security: escape all the data received from the API before displaying it.
+- Security: remove tva_check.php, an unused page that let anyone query VIES through the server without being logged in.
+- Security: remove the backtopage parameter of the setup pages, used as a link without being checked.
 - Choose the letter case of the name and of the address in the setup page. Default is now capitalized words instead of upper case.
 - Fix SIREN, SIRET and NAF left empty when the State/Province field is hidden (SOCIETE_DISABLE_STATE) or when no country is selected.
 - Fix the state not found when its code is not displayed in the list (MAIN_SHOW_STATE_CODE).

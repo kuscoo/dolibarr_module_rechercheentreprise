@@ -7,7 +7,7 @@ Module permettant de rechercher une entreprise ou une association française dep
 - Filtres : département ou code postal, entreprises en activité, secteur d'activité, tranche d'effectif, association, entrepreneur individuel, collectivité territoriale, entrepreneur de spectacle
 - Préremplissage de la fiche tiers : nom, nom alternatif, adresse, code postal, ville, département, SIREN, SIRET et code NAF 2025
 - Si ces champs sont vides : numéro de TVA, numéro RNA des associations, forme juridique, effectif et type de tiers
-- Génération du numéro de TVA intracommunautaire (France uniquement) et vérification auprès du service européen VIES
+- Calcul du numéro de TVA intracommunautaire à partir du SIREN avec le bouton « G » (France uniquement)
 - Liens vers l'avis de situation de l'Insee, la fiche de l'INPI et Google Maps
 - Aucune clé d'API ni inscription nécessaire
 
@@ -35,7 +35,7 @@ Les dictionnaires de Dolibarr ne sont jamais modifiés : si une entrée a été 
 - L'API ne donne pas accès à toute la base Sirene : la liste des établissements d'une entreprise peut être incomplète.
 
 ## Données utilisées
-Les recherches sont envoyées par le navigateur de l'utilisateur à l'[API Recherche d'entreprises](https://www.data.gouv.fr/dataservices/api-recherche-dentreprises/), qui s'appuie notamment sur la base Sirene de l'Insee. La vérification des numéros de TVA passe par le serveur Dolibarr, qui interroge le service VIES de la Commission européenne.
+Les recherches sont envoyées par le navigateur de l'utilisateur à l'[API Recherche d'entreprises](https://www.data.gouv.fr/dataservices/api-recherche-dentreprises/), qui s'appuie notamment sur la base Sirene de l'Insee.
 
 - API Recherche d'entreprises : [Licence Ouverte etalab-2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md)
 - INPI : [conditions générales d'utilisation](https://data.inpi.fr/content/editorial/cgu)
