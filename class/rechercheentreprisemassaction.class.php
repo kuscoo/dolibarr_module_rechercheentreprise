@@ -98,6 +98,13 @@ class RechercheEntrepriseMassAction
 		'PDT' => 'PRESIDENT', 'PROF' => 'PROFESSEUR', 'B' => 'BIS', 'T' => 'TER',
 	);
 
+	/** Taux de correspondance : points de chaque critère, 100 au total */
+	const SCORE_NAME = 50;
+	const SCORE_ZIP = 15;
+	const SCORE_TOWN = 15;
+	const SCORE_ADDRESS = 20;
+	const SCORE_STREET = 10;	// Même voie, mais autre numéro
+
 	/** @var DoliDB */
 	private $db;
 	/** @var RechercheEntrepriseApi */
@@ -596,13 +603,17 @@ class RechercheEntrepriseMassAction
 
 		$proposals = array();
 		foreach ($this->api->search($params) as $company) {
-			$establishment = $company['siege'] ?? array();
-			if ($zip && ($establishment['code_postal'] ?? '') !== $zip) {
-				foreach ($company['matching_etablissements'] ?? array() as $candidate) {
-					if (($candidate['code_postal'] ?? '') === $zip && ($candidate['etat_administratif'] ?? '') == 'A') {
-						$establishment = $candidate;
-						break;
-					}
+			// Établissement ouvert qui correspond le mieux, le siège à égalité
+			$establishment = array();
+			$score = -1;
+			foreach (array_merge(array($company['siege'] ?? array()), $company['matching_etablissements'] ?? array()) as $candidate) {
+				if (($candidate['etat_administratif'] ?? '') != 'A') {
+					continue;
+				}
+				$candidatescore = self::score($row, $company, $candidate);
+				if ($candidatescore > $score) {
+					$establishment = $candidate;
+					$score = $candidatescore;
 				}
 			}
 			$siret = RechercheEntrepriseApi::text($establishment['siret'] ?? '');
@@ -610,9 +621,8 @@ class RechercheEntrepriseMassAction
 				continue;
 			}
 			$apiname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
-			similar_text(self::normalizeName($name), self::normalizeName($apiname), $percent);
 			$info = $apiname.' - '.RechercheEntrepriseApi::text($establishment['adresse'] ?? '');
-			$proposals[] = array('field' => 'siret', 'old' => '', 'new' => $siret, 'info' => $info, 'score' => (int) round($percent));
+			$proposals[] = array('field' => 'siret', 'old' => '', 'new' => $siret, 'info' => $info, 'score' => $score);
 		}
 
 		return $proposals ? $proposals : array($this->info('RechercheEntrepriseMassNoMatch'));
@@ -708,6 +718,78 @@ class RechercheEntrepriseMassAction
 			$this->cache['states'] = $this->mapping->getStates();
 		}
 		return $this->cache['states'];
+	}
+
+	/**
+	 * Ressemblance de deux noms, quel que soit l'ordre des mots
+	 *
+	 * @param	string	$name1	Forme comparable
+	 * @param	string	$name2	Forme comparable
+	 * @return	float			De 0 à 1
+	 */
+	private static function similarity($name1, $name2)
+	{
+		$sorted = array();
+		foreach (array($name1, $name2) as $name) {
+			$words = explode(' ', $name);
+			sort($words);
+			$sorted[] = implode(' ', $words);
+		}
+		similar_text($name1, $name2, $percent);
+		similar_text($sorted[0], $sorted[1], $sortedpercent);
+		return max($percent, $sortedpercent) / 100;
+	}
+
+	/**
+	 * Taux de correspondance entre un tiers et un établissement.
+	 * Une information absente de la fiche du tiers ne rapporte aucun point : elle ne peut pas être vérifiée.
+	 *
+	 * @param	stdClass				$row			Tiers
+	 * @param	array<string,mixed>		$company		Entreprise de l'API
+	 * @param	array<string,mixed>		$establishment	Établissement de l'API
+	 * @return	int										De 0 à 100
+	 */
+	private static function score($row, $company, $establishment)
+	{
+		// Nom : le plus ressemblant des noms connus de l'API
+		$fullname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
+		$names = array_merge(
+			array($fullname, preg_replace('/\s*\(.*\)/', '', $fullname), $company['nom_raison_sociale'] ?? '', $company['sigle'] ?? '', $establishment['nom_commercial'] ?? ''),
+			(array) ($establishment['liste_enseignes'] ?? array())
+		);
+		$similarity = 0;
+		foreach ($names as $name) {
+			$name = self::compareName(RechercheEntrepriseApi::text($name));
+			if ($name !== '') {
+				$similarity = max($similarity, self::similarity(self::compareName((string) $row->name), $name));
+			}
+		}
+		$score = self::SCORE_NAME * $similarity;
+
+		$address = RechercheEntrepriseApi::address($establishment);
+		$zip = preg_replace('/\s/', '', (string) $row->zip);
+		if ($zip !== '' && in_array($zip, array($address['zip'], RechercheEntrepriseApi::text($establishment['code_postal'] ?? '')), true)) {
+			$score += self::SCORE_ZIP;
+		}
+		$town = self::compareTown((string) $row->town);
+		if ($town !== '' && in_array($town, array(self::compareTown($address['town']), self::compareTown(RechercheEntrepriseApi::text($establishment['libelle_commune'] ?? ''))), true)) {
+			$score += self::SCORE_TOWN;
+		}
+		if (trim((string) $row->address) !== '' && $address['address'] !== '') {
+			if (self::isSameAddress((string) $row->address, $address['address'])) {
+				$score += self::SCORE_ADDRESS;
+			} else {
+				// Même voie : comparaison sans les numéros
+				$streets = array();
+				foreach (array((string) $row->address, $address['address']) as $street) {
+					$streets[] = trim(preg_replace('/\s*\b\d+( (BIS|TER|QUATER))?\b\s*/', ' ', self::compareAddress($street)));
+				}
+				if (self::similarity($streets[0], $streets[1]) >= 0.85) {
+					$score += self::SCORE_STREET;
+				}
+			}
+		}
+		return (int) round($score);
 	}
 
 	/**

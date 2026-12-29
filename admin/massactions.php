@@ -229,6 +229,9 @@ print '<div class="info">'.$langs->trans('RechercheEntrepriseMass'.ucfirst($oper
 if ($operation == RechercheEntrepriseMassAction::LETTERCASE) {
 	print '<p><a href="'.dol_escape_htmltag(dol_buildpath('/rechercheentreprise/admin/setup.php', 1)).'">'.$langs->trans('RechercheEntrepriseMassCaseSetup').'</a></p>';
 }
+if ($withscore) {
+	print '<p><a href="'.dol_escape_htmltag(dol_buildpath('/rechercheentreprise/admin/setup.php', 1)).'#re_score_help">'.$langs->trans('RechercheEntrepriseScoreLink').'</a></p>';
+}
 $texts = array();
 foreach (array('Progress', 'Waiting', 'Failed', 'Stopped') as $key) {
 	$texts[lcfirst($key)] = $langs->transnoentitiesnoconv('RechercheEntrepriseMass'.$key, '%s', '%s');
