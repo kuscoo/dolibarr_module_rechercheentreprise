@@ -35,6 +35,9 @@ L'onglet « Actions de masse » de la configuration, réservé aux administrateu
 - remplacer les anciens codes NAF par les codes NAF 2025
 - retrouver les SIREN et SIRET manquants, d'après le nom et le code postal
 - repérer les entreprises cessées et les établissements fermés
+- comparer les noms et adresses avec ceux de l'API
+- contrôler la validité et la cohérence des SIREN et SIRET, sans appel de l'API
+- harmoniser la casse des textes entièrement en majuscules, sans appel de l'API
 
 L'analyse ne modifie rien : elle prépare des propositions, et seules les lignes cochées sont appliquées. Un export CSV donne les valeurs avant et après.
 

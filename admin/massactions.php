@@ -178,6 +178,9 @@ print '</div>';
 
 // Analyse
 print '<div class="info">'.$langs->trans('RechercheEntrepriseMass'.ucfirst($operation).'Help').'</div>';
+if ($operation == RechercheEntrepriseMassAction::LETTERCASE) {
+	print '<p><a href="'.dol_escape_htmltag(dol_buildpath('/rechercheentreprise/admin/setup.php', 1)).'">'.$langs->trans('RechercheEntrepriseMassCaseSetup').'</a></p>';
+}
 $texts = array();
 foreach (array('Progress', 'Waiting', 'Failed', 'Stopped') as $key) {
 	$texts[lcfirst($key)] = $langs->transnoentitiesnoconv('RechercheEntrepriseMass'.$key, '%s', '%s');
@@ -219,8 +222,8 @@ foreach ($rows as $row) {
 	}
 	print '</td><td>'.$static->getNomUrl(1).' <span class="opacitymedium small">'.dol_escape_htmltag(trim($row->zip.' '.$row->town)).'</span></td>';
 	print '<td>'.($row->field ? $langs->trans('RechercheEntrepriseMassField'.ucfirst($row->field)) : '').'</td>';
-	print '<td>'.dol_escape_htmltag($massaction->label($row->field, $row->old_value)).'</td>';
-	print '<td><strong>'.dol_escape_htmltag($massaction->label($row->field, $row->new_value)).'</strong></td>';
+	print '<td>'.nl2br(dol_escape_htmltag($massaction->label($row->field, $row->old_value), 0, 1)).'</td>';
+	print '<td><strong>'.nl2br(dol_escape_htmltag($massaction->label($row->field, $row->new_value), 0, 1)).'</strong></td>';
 	print '<td>'.dol_escape_htmltag($row->info).'</td></tr>';
 }
 if (!$rows) {

@@ -24,6 +24,7 @@
 require_once DOL_DOCUMENT_ROOT.'/societe/class/societe.class.php';
 dol_include_once('/rechercheentreprise/class/rechercheentrepriseapi.class.php');
 dol_include_once('/rechercheentreprise/class/rechercheentreprisemapping.class.php');
+dol_include_once('/rechercheentreprise/class/rechercheentreprisecase.class.php');
 
 /**
  * Actions de masse sur les tiers.
@@ -36,16 +37,20 @@ class RechercheEntrepriseMassAction
 	const NAF = 'naf';			// Passer au code NAF 2025
 	const FIND = 'find';		// Retrouver les SIREN/SIRET
 	const CLOSED = 'closed';	// Repérer les entreprises fermées
-	const OPERATIONS = array(self::FILL, self::NAF, self::FIND, self::CLOSED);
+	const DIFF = 'diff';		// Comparer les noms et adresses
+	const CHECK = 'check';		// Contrôler les SIREN/SIRET (sans API)
+	const LETTERCASE = 'case';	// Harmoniser la casse (sans API)
+	const OPERATIONS = array(self::FILL, self::NAF, self::FIND, self::CLOSED, self::DIFF, self::CHECK, self::LETTERCASE);
 
 	/** Actions assez sûres pour proposer « Tout cocher » */
-	const CHECK_ALL = array(self::FILL, self::NAF);
+	const CHECK_ALL = array(self::FILL, self::NAF, self::LETTERCASE);
 
 	const STATUS_PENDING = 0;
 	const STATUS_APPLIED = 1;
 	const STATUS_INFO = 2;		// Simple information : rien à appliquer
 
 	const BATCH = 5;
+	const BATCH_LOCAL = 100;	// Actions sans appel de l'API
 
 	/** Champ d'une proposition => propriété de Societe */
 	const FIELDS = array(
@@ -58,6 +63,26 @@ class RechercheEntrepriseMassAction
 		'workforce' => 'effectif_id',
 		'type' => 'typent_id',
 		'status' => 'status',
+		'name' => 'name',
+		'alias' => 'name_alias',
+		'address' => 'address',
+		'zip' => 'zip',
+		'town' => 'town',
+		'state' => 'state_id',
+	);
+
+	/** Taille des champs texte dans llx_societe */
+	const SIZES = array('name' => 128, 'alias' => 128, 'address' => 255, 'zip' => 25, 'town' => 50);
+
+	/** Formes juridiques ignorées pour comparer deux noms */
+	const LEGAL_WORDS = 'SA SARL SAS SASU EURL EI EIRL SCI SNC SCP SCM SCOP SCIC SCEA SELARL SELAS GIE GAEC EARL STE SOCIETE ASSOCIATION ASSOC ASSO';
+
+	/** Abréviations d'adresse */
+	const ADDRESS_WORDS = array(
+		'AV' => 'AVENUE', 'AVE' => 'AVENUE', 'BD' => 'BOULEVARD', 'BLD' => 'BOULEVARD', 'BVD' => 'BOULEVARD', 'PL' => 'PLACE', 'CHE' => 'CHEMIN', 'CH' => 'CHEMIN',
+		'RTE' => 'ROUTE', 'IMP' => 'IMPASSE', 'ALL' => 'ALLEE', 'SQ' => 'SQUARE', 'PASS' => 'PASSAGE', 'FG' => 'FAUBOURG', 'FBG' => 'FAUBOURG', 'RES' => 'RESIDENCE',
+		'BAT' => 'BATIMENT', 'ST' => 'SAINT', 'STE' => 'SAINTE', 'DR' => 'DOCTEUR', 'GAL' => 'GENERAL', 'GEN' => 'GENERAL', 'MAL' => 'MARECHAL', 'CDT' => 'COMMANDANT',
+		'PDT' => 'PRESIDENT', 'PROF' => 'PROFESSEUR', 'B' => 'BIS', 'T' => 'TER',
 	);
 
 	/** @var DoliDB */
@@ -140,7 +165,11 @@ class RechercheEntrepriseMassAction
 			case self::NAF:
 				return $number." AND COALESCE(s.ape, '') <> ''";
 			case self::CLOSED:
+			case self::DIFF:
+			case self::CHECK:
 				return $number;
+			case self::LETTERCASE:
+				return '1 = 1';
 			case self::FIND:
 				if ($ids) {
 					return $this->sqlGroup('unknown')." AND s.rowid IN (".$this->db->sanitize(implode(',', array_map('intval', $ids))).")";
@@ -231,9 +260,10 @@ class RechercheEntrepriseMassAction
 	{
 		$result = array('lastid' => $lastid, 'processed' => 0, 'done' => false, 'error' => 0);
 
-		$select = "s.rowid, s.nom as name, s.zip, s.siren, s.siret, s.ape, s.tva_intra, s.idprof6, s.fk_forme_juridique, s.fk_effectif, s.fk_typent";
+		$select = "s.rowid, s.nom as name, s.name_alias, s.address, s.zip, s.town, s.fk_departement, s.siren, s.siret, s.ape, s.tva_intra, s.idprof6, s.fk_forme_juridique, s.fk_effectif, s.fk_typent";
 		$sql = $this->sqlThirdparties($select, $this->sqlOperation($operation, $ids), $scope)." AND s.rowid > ".((int) $lastid);
-		$resql = $this->db->query($sql.$this->db->order('s.rowid', 'ASC').$this->db->plimit(self::BATCH));
+		$batch = in_array($operation, array(self::CHECK, self::LETTERCASE), true) ? self::BATCH_LOCAL : self::BATCH;
+		$resql = $this->db->query($sql.$this->db->order('s.rowid', 'ASC').$this->db->plimit($batch));
 		if (!$resql) {
 			$this->errors[] = $this->db->lasterror();
 			$result['error'] = 500;
@@ -246,7 +276,15 @@ class RechercheEntrepriseMassAction
 
 		foreach ($rows as $row) {
 			try {
-				$proposals = ($operation == self::FIND ? $this->analyzeByName($row) : $this->analyzeByNumber($operation, $row));
+				if ($operation == self::FIND) {
+					$proposals = $this->analyzeByName($row);
+				} elseif ($operation == self::CHECK) {
+					$proposals = $this->analyzeNumbers($row);
+				} elseif ($operation == self::LETTERCASE) {
+					$proposals = $this->analyzeCase($row);
+				} else {
+					$proposals = $this->analyzeByNumber($operation, $row);
+				}
 			} catch (RechercheEntrepriseApiException $e) {
 				// Ce tiers sera repris à l'appel suivant
 				dol_syslog(__METHOD__.' '.$e->getMessage(), LOG_WARNING);
@@ -262,7 +300,7 @@ class RechercheEntrepriseMassAction
 			$result['lastid'] = (int) $row->rowid;
 			$result['processed']++;
 		}
-		$result['done'] = count($rows) < self::BATCH;
+		$result['done'] = count($rows) < $batch;
 
 		return $result;
 	}
@@ -325,6 +363,13 @@ class RechercheEntrepriseMassAction
 			return array(array('field' => 'status', 'old' => '1', 'new' => '0', 'info' => $info));
 		}
 
+		if ($operation == self::DIFF) {
+			if (($company['etat_administratif'] ?? 'A') == 'C' || ($establishment['etat_administratif'] ?? 'A') == 'F') {
+				return array($this->info('RechercheEntrepriseMassDiffClosed'));
+			}
+			return $this->analyzeDifferences($row, $company, $establishment);
+		}
+
 		$naf = RechercheEntrepriseApi::text($establishment['activite_principale_naf25'] ?? '') ?: RechercheEntrepriseApi::text($company['activite_principale_naf25'] ?? '');
 		if ($operation == self::NAF) {
 			$current = trim((string) $row->ape);
@@ -356,6 +401,132 @@ class RechercheEntrepriseMassAction
 			}
 		}
 		return $proposals;
+	}
+
+	/**
+	 * Écarts de nom et d'adresse. Casse, accents, ponctuation, abréviations et forme juridique ne comptent pas.
+	 *
+	 * @param	stdClass				$row			Tiers
+	 * @param	array<string,mixed>		$company		Entreprise de l'API
+	 * @param	array<string,mixed>		$establishment	Établissement de l'API
+	 * @return	array<int,array<string,mixed>>
+	 */
+	private function analyzeDifferences($row, $company, $establishment)
+	{
+		$address = RechercheEntrepriseApi::address($establishment);
+		$acronym = RechercheEntrepriseApi::text($company['sigle'] ?? '');
+		$casename = getDolGlobalString('RECHERCHEENTREPRISE_CASE_NAME', 'title');
+		$caseaddress = getDolGlobalString('RECHERCHEENTREPRISE_CASE_ADDRESS', 'title');
+		$proposals = array();
+
+		// Un nom d'usage connu de l'API (sigle, enseigne, nom commercial) n'est pas un écart
+		$fullname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
+		$shortname = RechercheEntrepriseApi::text($company['nom_raison_sociale'] ?? '');
+		$known = array_merge(array($fullname, preg_replace('/\s*\(.*\)/', '', $fullname), $shortname, $acronym, $establishment['nom_commercial'] ?? ''), (array) ($establishment['liste_enseignes'] ?? array()));
+		$known = array_filter(array_map(function ($name) {
+			return self::compareName(RechercheEntrepriseApi::text($name));
+		}, $known));
+		$name = ($fullname !== '' && dol_strlen($fullname) <= self::SIZES['name']) ? $fullname : ($shortname !== '' ? $shortname : $fullname);
+		if ($name !== '' && !in_array(self::compareName((string) $row->name), $known, true)) {
+			$proposals[] = array('field' => 'name', 'old' => (string) $row->name, 'new' => RechercheEntrepriseCase::apply($name, $casename, array($acronym)), 'info' => '');
+		}
+
+		if ($address['address'] !== '' && !self::isSameAddress((string) $row->address, $address['address'])) {
+			$proposals[] = array('field' => 'address', 'old' => (string) $row->address, 'new' => RechercheEntrepriseCase::apply($address['address'], $caseaddress, array($acronym)), 'info' => '');
+		}
+		// Avec un Cedex, le code postal et la commune géographiques sont aussi corrects
+		$zips = array($address['zip'], RechercheEntrepriseApi::text($establishment['code_postal'] ?? ''));
+		$zipdiffers = $address['zip'] !== '' && !in_array(preg_replace('/\s/', '', (string) $row->zip), $zips, true);
+		if ($zipdiffers) {
+			$proposals[] = array('field' => 'zip', 'old' => (string) $row->zip, 'new' => $address['zip'], 'info' => '');
+		}
+		$towns = array(self::compareTown($address['town']), self::compareTown(RechercheEntrepriseApi::text($establishment['libelle_commune'] ?? '')));
+		if ($address['town'] !== '' && !in_array(self::compareTown((string) $row->town), $towns, true)) {
+			$proposals[] = array('field' => 'town', 'old' => (string) $row->town, 'new' => RechercheEntrepriseCase::apply($address['town'], $caseaddress, array($acronym)), 'info' => '');
+		}
+		// Département : seulement s'il contredit l'API, ou si le code postal change
+		$state = $this->states()[$address['state']] ?? 0;
+		if ($state && $state != (int) $row->fk_departement && ($zipdiffers || !self::isEmpty($row->fk_departement))) {
+			$proposals[] = array('field' => 'state', 'old' => self::isEmpty($row->fk_departement) ? '' : (string) $row->fk_departement, 'new' => (string) $state, 'info' => '');
+		}
+
+		$official = $fullname.' - '.RechercheEntrepriseApi::text($establishment['adresse'] ?? '');
+		foreach ($proposals as &$proposal) {
+			$proposal['info'] = $official;
+		}
+		return $proposals;
+	}
+
+	/**
+	 * SIREN et SIRET invalides ou incohérents, sans appel de l'API
+	 *
+	 * @param	stdClass	$row	Tiers
+	 * @return	array<int,array<string,mixed>>
+	 */
+	private function analyzeNumbers($row)
+	{
+		$siren = preg_replace('/\s/', '', (string) $row->siren);
+		$siret = preg_replace('/\s/', '', (string) $row->siret);
+		$proposals = array();
+		if ($siren !== '' && !self::isValidNumber($siren, 9)) {
+			$proposals[] = $this->info('RechercheEntrepriseMassInvalidSiren', $siren);
+		}
+		if ($siret !== '' && !self::isValidNumber($siret, 14)) {
+			$proposals[] = $this->info('RechercheEntrepriseMassInvalidSiret', $siret);
+		}
+		if ($siren !== '' && $siret !== '' && $siren !== substr($siret, 0, 9)) {
+			$proposals[] = $this->info('RechercheEntrepriseMassNumberMismatch', $siren.' / '.$siret);
+		}
+		return $proposals;
+	}
+
+	/**
+	 * Champs entièrement en majuscules à convertir, selon la casse choisie dans les paramètres
+	 *
+	 * @param	stdClass	$row	Tiers
+	 * @return	array<int,array<string,mixed>>
+	 */
+	private function analyzeCase($row)
+	{
+		$casename = getDolGlobalString('RECHERCHEENTREPRISE_CASE_NAME', 'title');
+		$caseaddress = getDolGlobalString('RECHERCHEENTREPRISE_CASE_ADDRESS', 'title');
+		$values = array(
+			'name' => array($row->name, $casename),
+			'alias' => array($row->name_alias, $casename),
+			'address' => array($row->address, $caseaddress),
+			'town' => array($row->town, $caseaddress),
+		);
+		$proposals = array();
+		foreach ($values as $field => list($current, $mode)) {
+			$new = RechercheEntrepriseCase::apply((string) $current, $mode);
+			if ($new !== (string) $current) {
+				$proposals[] = array('field' => $field, 'old' => (string) $current, 'new' => $new, 'info' => '');
+			}
+		}
+		return $proposals;
+	}
+
+	/**
+	 * Contrôle de la longueur et de la clé de Luhn. La Poste a sa propre règle pour ses SIRET.
+	 *
+	 * @param	string	$number		Numéro sans espace
+	 * @param	int		$length		9 (SIREN) ou 14 (SIRET)
+	 * @return	bool
+	 */
+	private static function isValidNumber($number, $length)
+	{
+		if (!preg_match('/^\d{'.((int) $length).'}$/', $number) || (int) $number == 0) {
+			return false;
+		}
+		if ($length == 14 && strpos($number, '356000000') === 0 && array_sum(str_split($number)) % 5 == 0) {
+			return true;
+		}
+		$sum = 0;
+		foreach (str_split(strrev($number)) as $i => $digit) {
+			$digit = (int) $digit * ($i % 2 ? 2 : 1);
+			$sum += $digit > 9 ? $digit - 9 : $digit;
+		}
+		return $sum % 10 == 0;
 	}
 
 	/**
@@ -429,6 +600,71 @@ class RechercheEntrepriseMassAction
 	}
 
 	/**
+	 * @param	string	$name	Nom
+	 * @return	string			Forme comparable, sans forme juridique
+	 */
+	private static function compareName($name)
+	{
+		$name = self::normalizeName(preg_replace('/\.(?=\w(\.|\b))|(?<=\b\w)\./u', '', $name)); // S.A.R.L.
+		$words = array_diff(explode(' ', $name), explode(' ', self::LEGAL_WORDS));
+		return $words ? implode(' ', $words) : $name;
+	}
+
+	/**
+	 * @param	string	$address	Adresse
+	 * @return	string				Forme comparable, sans abréviation
+	 */
+	private static function compareAddress($address)
+	{
+		$words = explode(' ', self::normalizeName(preg_replace('/(\d)(bis|ter|quater|[a-z])\b/i', '$1 $2', $address)));
+		foreach ($words as $i => $word) {
+			// B et T ne valent « bis » et « ter » qu'après un numéro
+			if (isset(self::ADDRESS_WORDS[$word]) && (strlen($word) > 1 || ($i > 0 && ctype_digit($words[$i - 1])))) {
+				$words[$i] = self::ADDRESS_WORDS[$word];
+			}
+		}
+		return implode(' ', $words);
+	}
+
+	/**
+	 * Un complément en plus ou en moins avant ou après la voie n'est pas un écart
+	 *
+	 * @param	string	$current	Adresse du tiers
+	 * @param	string	$official	Adresse de l'API
+	 * @return	bool
+	 */
+	private static function isSameAddress($current, $official)
+	{
+		$current = ' '.self::compareAddress($current).' ';
+		$official = ' '.self::compareAddress($official).' ';
+		// La partie commune doit contenir un numéro et une voie : « 9 RUE X »
+		return $current === $official || strpos($current, $official) !== false
+			|| (preg_match('/ \d+ (\S+ )*[A-Z]{2,} [A-Z]/', $current) && strpos($official, $current) !== false);
+	}
+
+	/**
+	 * @param	string	$town	Ville
+	 * @return	string			Forme comparable, sans Cedex ni arrondissement
+	 */
+	private static function compareTown($town)
+	{
+		return preg_replace(array('/\s*CEDEX.*$/', '/\s+\d+\s*(ER|E|EME)?$/', '/\bSTE\b/', '/\bST\b/'), array('', '', 'SAINTE', 'SAINT'), self::normalizeName($town));
+	}
+
+	/**
+	 * Départements français actifs : code => identifiant
+	 *
+	 * @return array<int|string,int>
+	 */
+	private function states()
+	{
+		if (!isset($this->cache['states'])) {
+			$this->cache['states'] = $this->mapping->getStates();
+		}
+		return $this->cache['states'];
+	}
+
+	/**
 	 * Formes juridiques françaises actives : code => libellé
 	 *
 	 * @return array<int|string,string>
@@ -498,6 +734,9 @@ class RechercheEntrepriseMassAction
 		if ($field == 'legalform') {
 			return $this->legalForms()[$value] ?? $value;
 		}
+		if ($field == 'state') {
+			return (string) (array_search((int) $value, $this->states(), true) ?: $value);
+		}
 		if ($field == 'workforce' || $field == 'type') {
 			$table = ($field == 'type' ? 'c_typent' : 'c_effectif');
 			if (!isset($this->cache[$table])) {
@@ -521,7 +760,7 @@ class RechercheEntrepriseMassAction
 		global $conf;
 		$sql = "INSERT INTO ".$this->db->prefix()."rechercheentreprise_proposal (entity, operation, fk_soc, field, old_value, new_value, info, status, date_creation) VALUES (";
 		$sql .= ((int) $conf->entity).", '".$this->db->escape($operation)."', ".((int) $socid).", '".$this->db->escape($proposal['field'])."'";
-		$sql .= ", '".$this->db->escape($proposal['old'])."', '".$this->db->escape(dol_substr($proposal['new'], 0, 255))."', '".$this->db->escape(dol_substr($proposal['info'], 0, 255))."'";
+		$sql .= ", '".$this->db->escape($proposal['old'])."', '".$this->db->escape(dol_substr($proposal['new'], 0, self::SIZES[$proposal['field']] ?? 255))."', '".$this->db->escape(dol_substr($proposal['info'], 0, 255))."'";
 		$sql .= ", ".((int) ($proposal['status'] ?? self::STATUS_PENDING)).", '".$this->db->idate(dol_now())."')";
 		if (!$this->db->query($sql)) {
 			$this->errors[] = $this->db->lasterror();

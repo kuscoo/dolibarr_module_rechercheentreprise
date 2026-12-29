@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add a "Mass actions" tab in the setup: fill the empty fields, switch to NAF 2025 codes, find missing SIREN/SIRET and find closed companies. Nothing is changed without a manual validation, and values before and after can be exported to CSV. Disable then enable the module to create the new table.
+- Add a "Mass actions" tab in the setup: fill the empty fields, switch to NAF 2025 codes, find missing SIREN/SIRET, find closed companies, compare names and addresses, check SIREN/SIRET numbers and harmonize the letter case. Nothing is changed without a manual validation, and values before and after can be exported to CSV. Disable then enable the module to create the new table.
 - Fix the module when Dolibarr is installed in a subdirectory.
 - Keep the setup when the module is disabled then enabled.
 - Allow a search with filters only, without any text.

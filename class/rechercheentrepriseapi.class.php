@@ -52,6 +52,44 @@ class RechercheEntrepriseApi
 	}
 
 	/**
+	 * Adresse d'un établissement (même règle que dans js/rechercheentreprise_form.js)
+	 *
+	 * @param	array<string,mixed>	$establishment	Siège ou autre établissement
+	 * @return	array{address:string,zip:string,town:string,state:string}
+	 */
+	public static function address($establishment)
+	{
+		$get = function ($key) use ($establishment) {
+			return self::text($establishment[$key] ?? '');
+		};
+		$street = implode(' ', array_filter(array($get('numero_voie'), $get('indice_repetition'), $get('type_voie'), $get('libelle_voie')), 'strlen'));
+		$address = implode("\n", array_filter(array($get('complement_adresse'), $street, $get('distribution_speciale')), 'strlen'));
+		if ($address === '') {
+			// Hors siège, l'adresse est sur une seule ligne : on retire le code postal et la ville
+			$address = $get('adresse');
+			$end = $get('code_postal') !== '' ? strrpos(' '.$address, ' '.$get('code_postal').' ') : false;
+			if ($end !== false) {
+				$address = trim(substr($address, 0, $end));
+			}
+		}
+		$cedex = $get('cedex') !== '' && $get('libelle_cedex') !== '';
+		$commune = $get('commune');
+		if (strpos($commune, '977') === 0) {
+			$state = '97133'; // Saint-Barthélemy
+		} elseif (strpos($commune, '978') === 0) {
+			$state = '97150'; // Saint-Martin
+		} else {
+			$state = substr($commune, 0, strpos($commune, '97') === 0 ? 3 : 2);
+		}
+		return array(
+			'address' => $address,
+			'zip' => $cedex ? $get('cedex') : $get('code_postal'),
+			'town' => $cedex ? $get('libelle_cedex') : $get('libelle_commune'),
+			'state' => $state,
+		);
+	}
+
+	/**
 	 * @param	array<string,string|int>	$params		Paramètres de recherche
 	 * @return	array<int,array<string,mixed>>			Entreprises trouvées
 	 * @throws	RechercheEntrepriseApiException
