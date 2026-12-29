@@ -124,6 +124,6 @@ function rechercheentrepriseScoreHelp()
 	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreZip', RechercheEntrepriseMassAction::SCORE_ZIP).'</li>';
 	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreTown', RechercheEntrepriseMassAction::SCORE_TOWN).'</li>';
 	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreAddress', RechercheEntrepriseMassAction::SCORE_ADDRESS, RechercheEntrepriseMassAction::SCORE_STREET).'</li>';
-	$out .= '</ul>'.$langs->trans('RechercheEntrepriseScoreNote', RechercheEntrepriseMassAction::SCORE_NAME).'</div>';
+	$out .= '</ul>'.$langs->trans('RechercheEntrepriseScoreNote', RechercheEntrepriseMassAction::SCORE_MIN_NAME, RechercheEntrepriseMassAction::SCORE_NAME).'</div>';
 	return $out;
 }
