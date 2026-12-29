@@ -148,6 +148,7 @@ RechercheEntrepriseMassField = Field
 RechercheEntrepriseMassCurrent = Current value
 RechercheEntrepriseMassProposed = Proposed value
 RechercheEntrepriseMassInfo = Information
+RechercheEntrepriseMassScore = Name match
 RechercheEntrepriseMassPending = Pending
 RechercheEntrepriseMassDone = Applied
 RechercheEntrepriseMassDateAnalysis = Analysis date

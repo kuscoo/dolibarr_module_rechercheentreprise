@@ -87,6 +87,8 @@ async function analyze(ids = "") {
 window.jQuery("#re_operation").on("change", (event) => {
 	const url = new URL(analysis.dataset.url, window.location.href);
 	url.searchParams.set("operation", event.target.value);
+	url.searchParams.delete("sortfield");
+	url.searchParams.delete("sortorder");
 	window.location.href = url.href;
 });
 
