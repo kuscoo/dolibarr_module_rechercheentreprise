@@ -14,7 +14,7 @@
 - Fix SIREN, SIRET and NAF left empty when the State/Province field is hidden (SOCIETE_DISABLE_STATE) or when no country is selected.
 - Fix the state not found when its code is not displayed in the list (MAIN_SHOW_STATE_CODE).
 - Fill the VAT number given by the API, the RNA number, the legal form, the workforce and the third-party type, only when these fields are empty.
-- Read the dictionaries by code and among active entries only. The workforce and third-party type mappings can be changed in the setup page.
+- Read the dictionaries by code and among active entries only. The workforce and third-party type mappings can be changed in the "Mapping" tab of the setup.
 - Use the new NAF 2025 code instead of the former one.
 - Fix the address: repetition index (B, T...), special distribution (PO box) and Cedex were lost or duplicated.
 - Use the trade name of an establishment when it has no sign.

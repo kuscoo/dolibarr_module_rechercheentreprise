@@ -56,7 +56,6 @@ global $langs, $user;
 require_once DOL_DOCUMENT_ROOT."/core/lib/admin.lib.php";
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.formsetup.class.php';
 require_once '../lib/rechercheentreprise.lib.php';
-require_once '../class/rechercheentreprisemapping.class.php';
 
 // Translations
 $langs->loadLangs(array("admin", "rechercheentreprise@rechercheentreprise"));
@@ -107,30 +106,6 @@ foreach (array('RECHERCHEENTREPRISE_CASE_NAME', 'RECHERCHEENTREPRISE_CASE_ADDRES
 	$item->fieldValue = getDolGlobalString($key, 'title');
 	$item->setAsSelect($TField);
 	$item->helpText = $langs->trans('RechercheEntrepriseCaseHelp');
-}
-
-// Correspondance entre les données de l'API et les dictionnaires de Dolibarr
-$mapping = new RechercheEntrepriseMapping($db);
-$mappinglists = array(
-	array('RECHERCHEENTREPRISE_WORKFORCE_TITLE', RechercheEntrepriseMapping::PREFIX_WORKFORCE, RechercheEntrepriseMapping::WORKFORCE, 'c_effectif'),
-	array('RECHERCHEENTREPRISE_TYPE_TITLE', RechercheEntrepriseMapping::PREFIX_TYPE, RechercheEntrepriseMapping::TYPE, 'c_typent'),
-);
-foreach ($mappinglists as list($title, $prefix, $defaults, $table)) {
-	$formSetup->newItem($title)->setAsTitle();
-	$options = array(RechercheEntrepriseMapping::NONE => $langs->trans('RechercheEntrepriseDoNotFill'));
-	foreach ($mapping->getDictionary($table) as $code => $entry) {
-		$options[$code] = $entry['label'];
-	}
-	foreach (array_keys($defaults) as $key) {
-		$key = str_pad((string) $key, 2, '0', STR_PAD_LEFT);
-		$item = $formSetup->newItem($prefix.$key);
-		$item->fieldValue = $mapping->getCode($prefix, $key);
-		$itemoptions = $options;
-		if (!isset($itemoptions[$item->fieldValue])) {
-			$itemoptions[$item->fieldValue] = $langs->trans('RechercheEntrepriseMissingEntry', $item->fieldValue);
-		}
-		$item->setAsSelect($itemoptions);
-	}
 }
 
 

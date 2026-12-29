@@ -68,6 +68,8 @@ RechercheEntrepriseDescription = Recherche d'une entreprise française et prére
 #
 # Correspondances avec les dictionnaires
 #
+RechercheEntrepriseMapping = Correspondance
+RechercheEntrepriseMappingHelp = Choisissez l'entrée de vos dictionnaires à utiliser pour chaque valeur fournie par l'API. L'effectif et le type de tiers ne sont remplis que s'ils sont vides.
 RECHERCHEENTREPRISE_WORKFORCE_TITLE = Effectif : correspondance avec le dictionnaire
 RECHERCHEENTREPRISE_TYPE_TITLE = Type de tiers : correspondance avec le dictionnaire
 RECHERCHEENTREPRISE_WORKFORCE_00 = 0 salarié
