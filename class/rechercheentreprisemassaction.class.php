@@ -105,6 +105,7 @@ class RechercheEntrepriseMassAction
 	const SCORE_TOWN = 15;
 	const SCORE_ADDRESS = 20;
 	const SCORE_STREET = 10;	// Même voie, mais autre numéro
+	const SCORE_CLOSE_NAME = 40;	// Nom assez proche pour ne pas chercher plus loin
 	const SCORE_MIN_NAME = 25;	// En dessous, le lieu ne compte pas : autre entreprise à la même adresse
 
 	/** @var DoliDB */
@@ -598,17 +599,11 @@ class RechercheEntrepriseMassAction
 			return array($this->info('RechercheEntrepriseMassNameTooShort'));
 		}
 		$zip = preg_match('/^\d{5}$/', trim((string) $row->zip)) ? trim((string) $row->zip) : '';
-		$search = $this->searchByName($row, $zip);
-
 		$proposals = array();
-		foreach ($search['companies'] as $company) {
+		foreach ($this->searchByName($row, $zip) as $company) {
 			list($establishment, $score) = self::bestEstablishment($row, $company);
 			$siret = RechercheEntrepriseApi::text($establishment['siret'] ?? '');
 			if (!preg_match('/^\d{14}$/', $siret)) {
-				continue;
-			}
-			// Recherche élargie au département : seulement les établissements proches
-			if ($search['widened'] && !self::zipScore($row, $establishment) && !self::isSameTown($row, $establishment)) {
 				continue;
 			}
 			$apiname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
@@ -791,23 +786,6 @@ class RechercheEntrepriseMassAction
 	}
 
 	/**
-	 * L'API renvoie parfois des entreprises sans rapport avec le nom demandé
-	 *
-	 * @param	stdClass						$row		Tiers
-	 * @param	array<int,array<string,mixed>>	$companies	Entreprises de l'API
-	 * @return	bool										Au moins un nom ressemblant
-	 */
-	private static function hasSimilarName($row, $companies)
-	{
-		foreach ($companies as $company) {
-			if (self::bestEstablishment($row, $company)[1] >= self::SCORE_MIN_NAME) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
 	 * Nom sans forme juridique : l'API ne trouve pas « SARL Boulangerie Martin »
 	 *
 	 * @param	string	$name	Nom du tiers
@@ -822,34 +800,69 @@ class RechercheEntrepriseMassAction
 	}
 
 	/**
-	 * Recherche par nom, élargie peu à peu tant qu'aucun nom ressemblant n'est trouvé :
+	 * Recherche par nom, élargie tant qu'aucun nom vraiment proche n'est trouvé :
 	 * nom et code postal, puis nom sans forme juridique, puis département (code Cedex ou voisin)
 	 *
 	 * @param	stdClass	$row	Tiers
 	 * @param	string		$zip	Code postal, ou vide
-	 * @return	array{companies:array<int,array<string,mixed>>,widened:bool}
+	 * @return	array<string,array<string,mixed>>	SIREN => entreprise de l'API
 	 * @throws	RechercheEntrepriseApiException
 	 */
 	private function searchByName($row, $zip)
 	{
 		$names = array_filter(array(trim((string) $row->name), self::withoutLegalForm(trim((string) $row->name))));
 		$params = array('etat_administratif' => 'A', 'per_page' => 3, 'limite_matching_etablissements' => 10);
-		$others = array();
+		$searches = array();
 		foreach ($names as $name) {
-			$companies = $this->api->search(array('q' => dol_substr($name, 0, 100)) + $params + ($zip ? array('code_postal' => $zip) : array()));
-			if (self::hasSimilarName($row, $companies)) {
-				return array('companies' => $companies, 'widened' => false);
+			$searches[] = array('q' => dol_substr($name, 0, 100)) + $params + ($zip ? array('code_postal' => $zip) : array());
+		}
+		if ($zip) {
+			$department = substr($zip, 0, 2) == '20' ? '2A,2B' : substr($zip, 0, substr($zip, 0, 2) == '97' ? 3 : 2);
+			$searches[] = array('q' => dol_substr(end($names), 0, 100), 'departement' => $department, 'per_page' => 10) + $params;
+		}
+
+		$found = array();
+		foreach ($searches as $search) {
+			$close = false;
+			foreach ($this->api->search($search) as $company) {
+				$establishment = self::bestEstablishment($row, $company)[0];
+				// Dans le département : seulement la même ville ou un code postal proche
+				if (!$establishment || (isset($search['departement']) && !self::zipScore($row, $establishment) && !self::isSameTown($row, $establishment))) {
+					continue;
+				}
+				$found += array('s'.RechercheEntrepriseApi::text($company['siren'] ?? '') => $company);
+				$close = $close || self::nameScore($row, $company, $establishment) >= self::SCORE_CLOSE_NAME;
 			}
-			$others = $others ? $others : $companies;
+			if ($close) {
+				break;
+			}
 		}
-		if (!$zip) {
-			return array('companies' => $others, 'widened' => false);
+		return $found;
+	}
+
+	/**
+	 * Points du nom : le plus ressemblant des noms connus de l'API
+	 *
+	 * @param	stdClass				$row			Tiers
+	 * @param	array<string,mixed>		$company		Entreprise de l'API
+	 * @param	array<string,mixed>		$establishment	Établissement de l'API
+	 * @return	float
+	 */
+	private static function nameScore($row, $company, $establishment)
+	{
+		$fullname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
+		$names = array_merge(
+			array($fullname, preg_replace('/\s*\(.*\)/', '', $fullname), $company['nom_raison_sociale'] ?? '', $company['sigle'] ?? '', $establishment['nom_commercial'] ?? ''),
+			(array) ($establishment['liste_enseignes'] ?? array())
+		);
+		$similarity = 0;
+		foreach ($names as $name) {
+			$name = self::compareName(RechercheEntrepriseApi::text($name));
+			if ($name !== '') {
+				$similarity = max($similarity, self::similarity(self::compareName((string) $row->name), $name));
+			}
 		}
-		$department = substr($zip, 0, 2) == '20' ? '2A,2B' : substr($zip, 0, substr($zip, 0, 2) == '97' ? 3 : 2);
-		$params['per_page'] = 10;
-		$companies = $this->api->search(array('q' => dol_substr(end($names), 0, 100), 'departement' => $department) + $params);
-		// À défaut, on garde les premiers résultats : l'entreprise a pu changer de nom
-		return self::hasSimilarName($row, $companies) || !$others ? array('companies' => $companies, 'widened' => true) : array('companies' => $others, 'widened' => false);
+		return self::SCORE_NAME * $similarity;
 	}
 
 	/**
@@ -863,20 +876,7 @@ class RechercheEntrepriseMassAction
 	 */
 	private static function score($row, $company, $establishment)
 	{
-		// Nom : le plus ressemblant des noms connus de l'API
-		$fullname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
-		$names = array_merge(
-			array($fullname, preg_replace('/\s*\(.*\)/', '', $fullname), $company['nom_raison_sociale'] ?? '', $company['sigle'] ?? '', $establishment['nom_commercial'] ?? ''),
-			(array) ($establishment['liste_enseignes'] ?? array())
-		);
-		$similarity = 0;
-		foreach ($names as $name) {
-			$name = self::compareName(RechercheEntrepriseApi::text($name));
-			if ($name !== '') {
-				$similarity = max($similarity, self::similarity(self::compareName((string) $row->name), $name));
-			}
-		}
-		$score = self::SCORE_NAME * $similarity;
+		$score = self::nameScore($row, $company, $establishment);
 		if ($score < self::SCORE_MIN_NAME) {
 			return (int) round($score);
 		}
