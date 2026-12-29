@@ -164,6 +164,7 @@ RechercheEntrepriseMassInvalidNumber = SIREN ou SIRET invalide : %s
 RechercheEntrepriseMassNumberMismatch = SIREN et SIRET incohérents : %s
 RechercheEntrepriseMassNotFound = Introuvable dans l'API : %s
 RechercheEntrepriseMassNoNaf = Aucun code NAF 2025 fourni par l'API (code actuel : %s)
+RechercheEntrepriseMassNafFormat = Code correct, à enregistrer sans point
 RechercheEntrepriseMassNafDiffers = L'ancien code de l'API était différent : %s
 RechercheEntrepriseMassNoMatch = Aucune entreprise trouvée
 RechercheEntrepriseMassNameTooShort = Nom trop court pour une recherche
