@@ -57,3 +57,56 @@ MyWidget = My widget
 MyWidgetDescription = My widget description
 
 RechercheEntrepriseDescription = Search for a French company and prefill the third-party card
+
+#
+# Mapping with the dictionaries
+#
+RECHERCHEENTREPRISE_WORKFORCE_TITLE = Workforce: mapping with the dictionary
+RECHERCHEENTREPRISE_TYPE_TITLE = Third-party type: mapping with the dictionary
+RECHERCHEENTREPRISE_WORKFORCE_00 = 0 employees
+RECHERCHEENTREPRISE_WORKFORCE_01 = 1 to 2 employees
+RECHERCHEENTREPRISE_WORKFORCE_02 = 3 to 5 employees
+RECHERCHEENTREPRISE_WORKFORCE_03 = 6 to 9 employees
+RECHERCHEENTREPRISE_WORKFORCE_11 = 10 to 19 employees
+RECHERCHEENTREPRISE_WORKFORCE_12 = 20 to 49 employees
+RECHERCHEENTREPRISE_WORKFORCE_21 = 50 to 99 employees
+RECHERCHEENTREPRISE_WORKFORCE_22 = 100 to 199 employees
+RECHERCHEENTREPRISE_WORKFORCE_31 = 200 to 249 employees
+RECHERCHEENTREPRISE_WORKFORCE_32 = 250 to 499 employees
+RECHERCHEENTREPRISE_WORKFORCE_41 = 500 to 999 employees
+RECHERCHEENTREPRISE_WORKFORCE_42 = 1000 to 1999 employees
+RECHERCHEENTREPRISE_WORKFORCE_51 = 2000 to 4999 employees
+RECHERCHEENTREPRISE_WORKFORCE_52 = 5000 to 9999 employees
+RECHERCHEENTREPRISE_WORKFORCE_53 = 10000 employees or more
+RECHERCHEENTREPRISE_TYPE_ADMINISTRATION = Public administration
+RECHERCHEENTREPRISE_TYPE_ASSOCIATION = Association
+RECHERCHEENTREPRISE_TYPE_GE = Large company
+RECHERCHEENTREPRISE_TYPE_ETI = Mid-size company (ETI)
+RECHERCHEENTREPRISE_TYPE_PME = SME with 10 employees or more
+RECHERCHEENTREPRISE_TYPE_TPE = Fewer than 10 employees
+
+#
+# Third-party card
+#
+RechercheEntrepriseDoNotFill = Do not fill
+RechercheEntrepriseMissingEntry = %s (not in the dictionary)
+RechercheEntrepriseFormSearch = Company search
+RechercheEntrepriseFormVatTitle = Compute the VAT number from the SIREN (France only)
+RechercheEntrepriseFormVatNeedsSiren = The SIREN is required and must have 9 digits.
+RechercheEntrepriseFormConfirmReplace = Replace the establishment?\n\n%s\nSiret %s\n---- with ----\n%s\nSiret %s
+RechercheEntrepriseFormLegalFormMissing = Legal form %s is not in the dictionary: field left empty.
+RechercheEntrepriseFormWorkforceMissing = Workforce range is not in the dictionary: field left empty.
+RechercheEntrepriseFormTypeMissing = Third-party type is not in the dictionary: field left empty.
+RechercheEntrepriseFormCheckCountry = Check the country of the third party.
+RechercheEntrepriseFormCheckKept = Fields already filled (VAT, RNA, legal form, workforce, type) were kept: please check them.
+
+#
+# Letter case
+#
+RECHERCHEENTREPRISE_CASE_TITLE = Letter case
+RECHERCHEENTREPRISE_CASE_NAME = Name and alias
+RECHERCHEENTREPRISE_CASE_ADDRESS = Address and city
+RechercheEntrepriseCaseTitle = Capitalized words (Boulangerie Martin, 9 rue du Colonel Avia)
+RechercheEntrepriseCaseSentence = First letter only (Boulangerie martin)
+RechercheEntrepriseCaseRaw = As is, in upper case (BOULANGERIE MARTIN)
+RechercheEntrepriseCaseHelp = Common acronyms (SARL, SCI...) stay in upper case. The Dolibarr options MAIN_ALL_TO_UPPER, MAIN_FIRST_TO_UPPER and MAIN_ALL_TOWN_TO_UPPER are applied afterwards, when the third party is saved.

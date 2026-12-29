@@ -59,6 +59,11 @@ class ActionsRechercheEntreprise
 	 */
 	public $priority;
 
+	/**
+	 * @var string	Sous-dossier des fichiers JavaScript ('dist/' ou '')
+	 */
+	public $pathJS;
+
 
 	/**
 	 * Constructor
@@ -69,9 +74,8 @@ class ActionsRechercheEntreprise
 	
 	public function __construct($db)
 	{
-		global $conf;
 		//pathJS "dist/" or "" (webpack production in "dist/" [js & css])
-		$this->pathJS = $conf->global->MAIN_MODULE_RECHERCHEENTREPRISE_PATHJS;
+		$this->pathJS = getDolGlobalString('MAIN_MODULE_RECHERCHEENTREPRISE_PATHJS');
 		$this->db = $db;
 	}
 
@@ -94,19 +98,43 @@ class ActionsRechercheEntreprise
 	}
 
 
+	/**
+	 * Ajoute à la fiche tiers la configuration et le script de recherche
+	 *
+	 * @param	array			$parameters		Array of parameters
+	 * @param	CommonObject    $object         Third party
+	 * @param	string			$action      	'create', 'edit', 'update'...
+	 * @return	int         					0
+	 */
 	public function formObjectOptions($parameters, &$object, &$action)
 	{
-		global $conf;
+		global $langs;
 
-		if ( $parameters['currentcontext'] == 'thirdpartycard' && in_array($action, ['create', 'edit', 'update'], true)) {
-		
+		if ($parameters['currentcontext'] == 'thirdpartycard' && in_array($action, ['create', 'edit', 'update'], true)) {
+			dol_include_once('/rechercheentreprise/class/rechercheentreprisemapping.class.php');
+			$langs->load('rechercheentreprise@rechercheentreprise');
+			$mapping = new RechercheEntrepriseMapping($this->db);
+
+			$labels = array();
+			foreach (array('search', 'vatTitle', 'vatNeedsSiren', 'confirmReplace', 'legalFormMissing', 'workforceMissing', 'typeMissing', 'checkCountry', 'checkKept') as $key) {
+				$labels[$key] = str_replace('\n', "\n", $langs->transnoentitiesnoconv('RechercheEntrepriseForm'.ucfirst($key), '%s', '%s', '%s', '%s'));
+			}
+			$formdata = array(
+				'labels' => $labels,
+				'states' => (object) $mapping->getStates(),
+				'workforce' => (object) $mapping->getIds(RechercheEntrepriseMapping::PREFIX_WORKFORCE),
+				'type' => (object) $mapping->getIds(RechercheEntrepriseMapping::PREFIX_TYPE),
+			);
+
 			print '<fieldset id="fetch_annuaires_conf" hidden>';
-			print '<input id="RECHERCHEENTREPRISE_ANNUAIRE_ID" value="'. $conf->global->RECHERCHEENTREPRISE_ANNUAIRE_ID.'">' ;
-			print '<input id="RECHERCHEENTREPRISE_NB_BY_PAGE" value="'. $conf->global->RECHERCHEENTREPRISE_NB_BY_PAGE.'">' ;
-			print '<input id="RECHERCHEENTREPRISE_NB_ETABLISSEMENT" value="'. $conf->global->RECHERCHEENTREPRISE_NB_ETABLISSEMENT.'">' ;
-			print '<input id="RECHERCHEENTREPRISE_ACTIF_ONLY" value="'. $conf->global->RECHERCHEENTREPRISE_ACTIF_ONLY.'">';
-			print '<input id="RECHERCHEENTREPRISE_RADIUS" value="'. $conf->global->RECHERCHEENTREPRISE_RADIUS.'">';
-			print '<script type="module" src="../custom/rechercheentreprise/js/' . $this->pathJS . 'doli_annuaires.js"></script>';
+			foreach (array('ANNUAIRE_ID', 'NB_BY_PAGE', 'NB_ETABLISSEMENT', 'ACTIF_ONLY', 'RADIUS') as $name) {
+				print '<input id="RECHERCHEENTREPRISE_'.$name.'" value="'.dol_escape_htmltag(getDolGlobalString('RECHERCHEENTREPRISE_'.$name)).'">';
+			}
+			foreach (array('CASE_NAME', 'CASE_ADDRESS') as $name) {
+				print '<input id="RECHERCHEENTREPRISE_'.$name.'" value="'.dol_escape_htmltag(getDolGlobalString('RECHERCHEENTREPRISE_'.$name, 'title')).'">';
+			}
+			print '<input id="RECHERCHEENTREPRISE_FORM_DATA" value="'.htmlspecialchars(json_encode($formdata), ENT_QUOTES, 'UTF-8').'">';
+			print '<script type="module" src="../custom/rechercheentreprise/js/'.$this->pathJS.'doli_annuaires.js"></script>';
 			print '</fieldset>';
 		}
 		return 0;

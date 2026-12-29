@@ -64,3 +64,56 @@ MyPageName = My page name
 #MyWidgetDescription = My widget description
 
 RechercheEntrepriseDescription = Recherche d'une entreprise française et préremplissage de la fiche tiers
+
+#
+# Correspondances avec les dictionnaires
+#
+RECHERCHEENTREPRISE_WORKFORCE_TITLE = Effectif : correspondance avec le dictionnaire
+RECHERCHEENTREPRISE_TYPE_TITLE = Type de tiers : correspondance avec le dictionnaire
+RECHERCHEENTREPRISE_WORKFORCE_00 = 0 salarié
+RECHERCHEENTREPRISE_WORKFORCE_01 = 1 à 2 salariés
+RECHERCHEENTREPRISE_WORKFORCE_02 = 3 à 5 salariés
+RECHERCHEENTREPRISE_WORKFORCE_03 = 6 à 9 salariés
+RECHERCHEENTREPRISE_WORKFORCE_11 = 10 à 19 salariés
+RECHERCHEENTREPRISE_WORKFORCE_12 = 20 à 49 salariés
+RECHERCHEENTREPRISE_WORKFORCE_21 = 50 à 99 salariés
+RECHERCHEENTREPRISE_WORKFORCE_22 = 100 à 199 salariés
+RECHERCHEENTREPRISE_WORKFORCE_31 = 200 à 249 salariés
+RECHERCHEENTREPRISE_WORKFORCE_32 = 250 à 499 salariés
+RECHERCHEENTREPRISE_WORKFORCE_41 = 500 à 999 salariés
+RECHERCHEENTREPRISE_WORKFORCE_42 = 1000 à 1999 salariés
+RECHERCHEENTREPRISE_WORKFORCE_51 = 2000 à 4999 salariés
+RECHERCHEENTREPRISE_WORKFORCE_52 = 5000 à 9999 salariés
+RECHERCHEENTREPRISE_WORKFORCE_53 = 10000 salariés et plus
+RECHERCHEENTREPRISE_TYPE_ADMINISTRATION = Administration ou collectivité
+RECHERCHEENTREPRISE_TYPE_ASSOCIATION = Association
+RECHERCHEENTREPRISE_TYPE_GE = Grande entreprise
+RECHERCHEENTREPRISE_TYPE_ETI = Entreprise de taille intermédiaire (ETI)
+RECHERCHEENTREPRISE_TYPE_PME = PME de 10 salariés et plus
+RECHERCHEENTREPRISE_TYPE_TPE = Moins de 10 salariés
+
+#
+# Fiche tiers
+#
+RechercheEntrepriseDoNotFill = Ne pas remplir
+RechercheEntrepriseMissingEntry = %s (absent du dictionnaire)
+RechercheEntrepriseFormSearch = Recherche entreprises
+RechercheEntrepriseFormVatTitle = Calculer le numéro de TVA à partir du SIREN (France uniquement)
+RechercheEntrepriseFormVatNeedsSiren = Le SIREN doit être renseigné et comporter 9 chiffres.
+RechercheEntrepriseFormConfirmReplace = Remplacer l'établissement ?\n\n%s\nSiret %s\n---- par ----\n%s\nSiret %s
+RechercheEntrepriseFormLegalFormMissing = Forme juridique %s absente du dictionnaire : champ laissé vide.
+RechercheEntrepriseFormWorkforceMissing = Tranche d'effectif absente du dictionnaire : champ laissé vide.
+RechercheEntrepriseFormTypeMissing = Type de tiers absent du dictionnaire : champ laissé vide.
+RechercheEntrepriseFormCheckCountry = Vérifiez le pays du tiers.
+RechercheEntrepriseFormCheckKept = Les champs déjà remplis (TVA, RNA, forme juridique, effectif, type) ont été conservés : vérifiez-les.
+
+#
+# Casse
+#
+RECHERCHEENTREPRISE_CASE_TITLE = Casse
+RECHERCHEENTREPRISE_CASE_NAME = Nom et nom alternatif
+RECHERCHEENTREPRISE_CASE_ADDRESS = Adresse et ville
+RechercheEntrepriseCaseTitle = Majuscules initiales (Boulangerie Martin, 9 rue du Colonel Avia)
+RechercheEntrepriseCaseSentence = Première lettre seulement (Boulangerie martin)
+RechercheEntrepriseCaseRaw = Tel quel, en majuscules (BOULANGERIE MARTIN)
+RechercheEntrepriseCaseHelp = Les sigles courants (SARL, SCI...) restent en majuscules. Les options MAIN_ALL_TO_UPPER, MAIN_FIRST_TO_UPPER et MAIN_ALL_TOWN_TO_UPPER de Dolibarr s'appliquent ensuite, à l'enregistrement du tiers.
