@@ -1,5 +1,7 @@
 # Recherche Entreprise pour [DOLIBARR ERP & CRM](https://www.dolibarr.org)
 
+La version 1.4 est la première version de Recherche Entreprise. Elle est basée sur la version 1.3 du module [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) de Herm Bru, dont elle continue la numérotation.
+
 ## Caractéristiques
 Module permettant de rechercher une entreprise ou une association française depuis la fiche tiers, puis de préremplir celle-ci :
 - Recherche par nom, adresse, SIREN ou SIRET, à la création ou à la modification d'un tiers
@@ -54,7 +56,7 @@ En cas de bug ou si vous avez des propositions d'amélioration, n'hésitez pas �
 Le remplissage de la fiche tiers se trouve dans `js/rechercheentreprise_form.js`. Les fichiers de `js/dist/` (fenêtre de recherche) sont compilés et minifiés avec webpack. Leurs sources ne sont pas encore disponibles dans ce dépôt.
 
 ## Crédits
-Ce module est basé sur [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) 1.3, créé par Herm Bru. Il est modifié par [Kusco](https://github.com/kuscoo) depuis le 28 décembre 2026 ; les changements sont listés dans le fichier `ChangeLog.md`.
+Ce module est basé sur [Fetch Annuaires](https://sourceforge.net/projects/fetch-annuaires/) 1.3, créé par Herm Bru. À partir de la version 1.4, il est modifié par [Kusco](https://github.com/kuscoo) depuis le 28 décembre 2026 ; les changements sont listés dans le fichier `ChangeLog.md`.
 
 ## Licences
 Le module est sous la licence [GPLv3 (GNU/GPL v3)](https://www.gnu.org/licenses/gpl-3.0.html) ou ultérieure, comme le module d'origine. Voir le fichier `COPYING`.
