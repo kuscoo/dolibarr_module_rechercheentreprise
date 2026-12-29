@@ -99,6 +99,11 @@ class RechercheEntrepriseApi
 		usleep(self::DELAY);
 		$result = getURLContent(self::URL.'?'.http_build_query($params), 'GET', '', 1, array('Accept: application/json'), array('https'));
 		$code = empty($result['http_code']) ? 0 : (int) $result['http_code'];
+		if ($code == 400) {
+			// Critère refusé, par exemple un code postal qui n'existe pas : ne doit pas arrêter toute l'analyse
+			dol_syslog(__METHOD__.' '.$result['content'], LOG_WARNING);
+			return array();
+		}
 		$data = $code == 200 ? json_decode($result['content'], true) : null;
 		if (!is_array($data) || !isset($data['results']) || !is_array($data['results'])) {
 			throw new RechercheEntrepriseApiException('HTTP '.$code.' '.(empty($result['curl_error_msg']) ? '' : $result['curl_error_msg']), $code);

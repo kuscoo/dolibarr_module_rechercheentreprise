@@ -121,7 +121,7 @@ function rechercheentrepriseScoreHelp()
 	$out = '<div class="info" id="re_score_help"><strong>'.$langs->trans('RechercheEntrepriseMassScore').'</strong><br>';
 	$out .= $langs->trans('RechercheEntrepriseScoreIntro').'<ul>';
 	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreName', RechercheEntrepriseMassAction::SCORE_NAME).'</li>';
-	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreZip', RechercheEntrepriseMassAction::SCORE_ZIP).'</li>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreZip', RechercheEntrepriseMassAction::SCORE_ZIP, RechercheEntrepriseMassAction::SCORE_ZIP_AREA).'</li>';
 	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreTown', RechercheEntrepriseMassAction::SCORE_TOWN).'</li>';
 	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreAddress', RechercheEntrepriseMassAction::SCORE_ADDRESS, RechercheEntrepriseMassAction::SCORE_STREET).'</li>';
 	$out .= '</ul>'.$langs->trans('RechercheEntrepriseScoreNote', RechercheEntrepriseMassAction::SCORE_MIN_NAME, RechercheEntrepriseMassAction::SCORE_NAME).'</div>';
