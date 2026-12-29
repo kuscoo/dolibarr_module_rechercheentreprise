@@ -155,6 +155,7 @@ RechercheEntrepriseMassField = Champ
 RechercheEntrepriseMassCurrent = Valeur actuelle
 RechercheEntrepriseMassProposed = Valeur proposée
 RechercheEntrepriseMassInfo = Information
+RechercheEntrepriseMassScore = Correspondance du nom
 RechercheEntrepriseMassPending = En attente
 RechercheEntrepriseMassDone = Appliquée
 RechercheEntrepriseMassDateAnalysis = Date d'analyse

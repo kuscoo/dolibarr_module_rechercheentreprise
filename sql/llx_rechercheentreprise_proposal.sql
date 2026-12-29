@@ -15,6 +15,7 @@ CREATE TABLE llx_rechercheentreprise_proposal(
 	old_value		varchar(255) DEFAULT '' NOT NULL,
 	new_value		varchar(255) DEFAULT '' NOT NULL,
 	info			varchar(255),
+	score			smallint,
 	status			smallint DEFAULT 0 NOT NULL,
 	date_creation	datetime NOT NULL,
 	date_apply		datetime,

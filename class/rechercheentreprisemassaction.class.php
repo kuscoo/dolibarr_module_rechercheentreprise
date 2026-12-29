@@ -47,6 +47,19 @@ class RechercheEntrepriseMassAction
 
 	const BATCH = 5;
 
+	/** Tris possibles des propositions */
+	const SORTS = array(
+		'name' => 's.nom',
+		'field' => 'p.field',
+		'oldvalue' => 'p.old_value',
+		'newvalue' => 'p.new_value',
+		'info' => 'p.info',
+		'score' => 'p.score',
+	);
+
+	/** Tris possibles des tiers indéterminés */
+	const UNKNOWN_SORTS = array('unknownname' => 's.nom', 'unknowntown' => 's.zip');
+
 	/** Champ d'une proposition => propriété de Societe */
 	const FIELDS = array(
 		'siren' => 'idprof1',
@@ -192,12 +205,14 @@ class RechercheEntrepriseMassAction
 	 *
 	 * @param	int		$limit		Nombre maximum
 	 * @param	int		$offset		Décalage
+	 * @param	string	$sortfield	Clé de self::UNKNOWN_SORTS
+	 * @param	string	$sortorder	ASC ou DESC
 	 * @return	stdClass[]
 	 */
-	public function fetchUnknown($limit, $offset)
+	public function fetchUnknown($limit, $offset, $sortfield = '', $sortorder = 'ASC')
 	{
 		$rows = array();
-		$resql = $this->db->query($this->sqlThirdparties('s.rowid, s.nom as name, s.zip, s.town', $this->sqlGroup('unknown'), 'all').$this->db->order('s.nom,s.rowid', 'ASC,ASC').$this->db->plimit($limit, $offset));
+		$resql = $this->db->query($this->sqlThirdparties('s.rowid, s.nom as name, s.zip, s.town', $this->sqlGroup('unknown'), 'all').$this->db->order((self::UNKNOWN_SORTS[$sortfield] ?? 's.nom').',s.nom,s.rowid', ($sortorder == 'DESC' ? 'DESC' : 'ASC').',ASC,ASC').$this->db->plimit($limit, $offset));
 		while ($resql && ($obj = $this->db->fetch_object($resql))) {
 			$rows[] = $obj;
 		}
@@ -425,8 +440,8 @@ class RechercheEntrepriseMassAction
 			}
 			$apiname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
 			similar_text(self::normalizeName($name), self::normalizeName($apiname), $percent);
-			$info = $apiname.' - '.RechercheEntrepriseApi::text($establishment['adresse'] ?? '').' ('.round($percent).' %)';
-			$proposals[] = array('field' => 'siret', 'old' => '', 'new' => $siret, 'info' => $info);
+			$info = $apiname.' - '.RechercheEntrepriseApi::text($establishment['adresse'] ?? '');
+			$proposals[] = array('field' => 'siret', 'old' => '', 'new' => $siret, 'info' => $info, 'score' => (int) round($percent));
 		}
 
 		return $proposals ? $proposals : array($this->info('RechercheEntrepriseMassNoMatch'));
@@ -550,9 +565,10 @@ class RechercheEntrepriseMassAction
 	private function insert($operation, $socid, $proposal)
 	{
 		global $conf;
-		$sql = "INSERT INTO ".$this->db->prefix()."rechercheentreprise_proposal (entity, operation, fk_soc, field, old_value, new_value, info, status, date_creation) VALUES (";
+		$sql = "INSERT INTO ".$this->db->prefix()."rechercheentreprise_proposal (entity, operation, fk_soc, field, old_value, new_value, info, score, status, date_creation) VALUES (";
 		$sql .= ((int) $conf->entity).", '".$this->db->escape($operation)."', ".((int) $socid).", '".$this->db->escape($proposal['field'])."'";
 		$sql .= ", '".$this->db->escape($proposal['old'])."', '".$this->db->escape(dol_substr($proposal['new'], 0, 255))."', '".$this->db->escape(dol_substr($proposal['info'], 0, 255))."'";
+		$sql .= ", ".(isset($proposal['score']) ? (int) $proposal['score'] : "NULL");
 		$sql .= ", ".((int) ($proposal['status'] ?? self::STATUS_PENDING)).", '".$this->db->idate(dol_now())."')";
 		if (!$this->db->query($sql)) {
 			$this->errors[] = $this->db->lasterror();
@@ -569,17 +585,20 @@ class RechercheEntrepriseMassAction
 	 * @param	int		$limit		0 = toutes
 	 * @param	int		$offset		Décalage
 	 * @param	int[]	$ids		Seulement ces propositions
+	 * @param	string	$sortfield	Clé de self::SORTS
+	 * @param	string	$sortorder	ASC ou DESC
 	 * @return	stdClass[]
 	 */
-	public function fetchProposals($operation, $status, $limit = 0, $offset = 0, $ids = array())
+	public function fetchProposals($operation, $status, $limit = 0, $offset = 0, $ids = array(), $sortfield = '', $sortorder = 'ASC')
 	{
 		$rows = array();
-		$sql = "SELECT p.rowid, p.fk_soc, p.field, p.old_value, p.new_value, p.info, p.status, p.date_creation, p.date_apply, s.nom as name, s.zip, s.town, u.login";
+		$sql = "SELECT p.rowid, p.fk_soc, p.field, p.old_value, p.new_value, p.info, p.score, p.status, p.date_creation, p.date_apply, s.nom as name, s.zip, s.town, u.login";
 		$sql .= $this->sqlProposals($operation, $status);
 		if ($ids) {
 			$sql .= " AND p.rowid IN (".$this->db->sanitize(implode(',', array_map('intval', $ids))).")";
 		}
-		$sql .= $this->db->order('p.status,s.nom,p.fk_soc,p.rowid', 'ASC,ASC,ASC,ASC');
+		// Les signalements restent après les propositions
+		$sql .= $this->db->order('p.status,'.(self::SORTS[$sortfield] ?? 's.nom').',s.nom,p.fk_soc,p.rowid', 'ASC,'.($sortorder == 'DESC' ? 'DESC' : 'ASC').',ASC,ASC,ASC');
 		if ($limit) {
 			$sql .= $this->db->plimit($limit, $offset);
 		}

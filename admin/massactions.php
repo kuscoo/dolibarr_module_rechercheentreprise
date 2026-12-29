@@ -87,6 +87,23 @@ $massaction = new RechercheEntrepriseMassAction($db);
 $baseurl = dol_buildpath('/rechercheentreprise/admin/massactions.php', 1);
 $pageurl = $baseurl.'?operation='.$operation;
 
+// Tri : par défaut, les meilleures correspondances d'abord, sinon l'ordre alphabétique
+$withscore = $operation == RechercheEntrepriseMassAction::FIND;
+$sortfield = GETPOST('sortfield', 'aZ09');
+$sortorder = strtoupper(GETPOST('sortorder', 'aZ09')) == 'DESC' ? 'DESC' : 'ASC';
+if (isset(RechercheEntrepriseMassAction::SORTS[$sortfield]) || isset(RechercheEntrepriseMassAction::UNKNOWN_SORTS[$sortfield])) {
+	$pageurl .= '&sortfield='.$sortfield.'&sortorder='.strtolower($sortorder);
+} else {
+	$sortfield = '';
+}
+// Les deux listes de la page se trient séparément
+$unknownsort = isset(RechercheEntrepriseMassAction::UNKNOWN_SORTS[$sortfield]) ? array($sortfield, $sortorder) : array('unknownname', 'ASC');
+if (isset(RechercheEntrepriseMassAction::SORTS[$sortfield])) {
+	$proposalsort = array($sortfield, $sortorder);
+} else {
+	$proposalsort = $withscore ? array('score', 'DESC') : array('name', 'ASC');
+}
+
 
 /*
  * Actions (le jeton CSRF est contrôlé par main.inc.php pour toutes les requêtes POST)
@@ -130,10 +147,10 @@ if ($action == 'export') {
 	header('Content-Disposition: attachment; filename="rechercheentreprise-'.$operation.'-'.dol_print_date(dol_now(), '%Y%m%d-%H%M').'.csv"');
 	$out = fopen('php://output', 'w');
 	fwrite($out, "\xEF\xBB\xBF");
-	$columns = array('RechercheEntrepriseMassDateAnalysis', 'RechercheEntrepriseMassThirdpartyId', 'ThirdParty', 'RechercheEntrepriseMassField', 'RechercheEntrepriseMassCurrent', 'RechercheEntrepriseMassProposed', 'RechercheEntrepriseMassInfo', 'Status', 'RechercheEntrepriseMassDateApply', 'User');
+	$columns = array('RechercheEntrepriseMassDateAnalysis', 'RechercheEntrepriseMassThirdpartyId', 'ThirdParty', 'RechercheEntrepriseMassField', 'RechercheEntrepriseMassCurrent', 'RechercheEntrepriseMassProposed', 'RechercheEntrepriseMassInfo', 'RechercheEntrepriseMassScore', 'Status', 'RechercheEntrepriseMassDateApply', 'User');
 	fputcsv($out, array_map(array($langs, 'transnoentitiesnoconv'), $columns), ';', '"', '');
 	$states = array('RechercheEntrepriseMassPending', 'RechercheEntrepriseMassDone', 'RechercheEntrepriseMassInfo');
-	foreach ($massaction->fetchProposals($operation, array(0, 1, 2)) as $row) {
+	foreach ($massaction->fetchProposals($operation, array(0, 1, 2), 0, 0, array(), $proposalsort[0], $proposalsort[1]) as $row) {
 		$line = array(
 			dol_print_date($db->jdate($row->date_creation), 'dayhour'),
 			$row->fk_soc,
@@ -142,6 +159,7 @@ if ($action == 'export') {
 			$massaction->label($row->field, $row->old_value),
 			$massaction->label($row->field, $row->new_value),
 			$row->info,
+			$row->score === null ? '' : $row->score.' %',
 			$langs->transnoentitiesnoconv($states[$row->status]),
 			$row->date_apply ? dol_print_date($db->jdate($row->date_apply), 'dayhour') : '',
 			$row->login,
@@ -231,7 +249,7 @@ $nbpending = $massaction->countProposals($operation, array(RechercheEntrepriseMa
 $nbinfo = $massaction->countProposals($operation, array(RechercheEntrepriseMassAction::STATUS_INFO));
 $nbapplied = $massaction->countProposals($operation, array(RechercheEntrepriseMassAction::STATUS_APPLIED));
 $nbrows = $nbpending + $nbinfo;
-$rows = $massaction->fetchProposals($operation, array(RechercheEntrepriseMassAction::STATUS_PENDING, RechercheEntrepriseMassAction::STATUS_INFO), $limit, $page * $limit);
+$rows = $massaction->fetchProposals($operation, array(RechercheEntrepriseMassAction::STATUS_PENDING, RechercheEntrepriseMassAction::STATUS_INFO), $limit, $page * $limit, array(), $proposalsort[0], $proposalsort[1]);
 
 print load_fiche_titre($langs->trans('RechercheEntrepriseMassResults', $nbpending, $nbinfo, $nbapplied), ($nbrows + $nbapplied) ? '<a href="'.dol_escape_htmltag($pageurl.'&action=export').'">'.img_picto('', 'download', 'class="pictofixedwidth"').$langs->trans('RechercheEntrepriseMassExport').'</a>' : '', '');
 
@@ -243,7 +261,15 @@ print '<tr class="liste_titre"><td class="center" style="width: 40px">';
 if ($nbpending && in_array($operation, RechercheEntrepriseMassAction::CHECK_ALL, true)) {
 	print '<input type="checkbox" class="re_checkall" title="'.dol_escape_htmltag($langs->trans('RechercheEntrepriseMassCheckAll')).'" aria-label="'.dol_escape_htmltag($langs->trans('RechercheEntrepriseMassCheckAll')).'">';
 }
-print '</td><td>'.$langs->trans('ThirdParty').'</td><td>'.$langs->trans('RechercheEntrepriseMassField').'</td><td>'.$langs->trans('RechercheEntrepriseMassCurrent').'</td><td>'.$langs->trans('RechercheEntrepriseMassProposed').'</td><td>'.$langs->trans('RechercheEntrepriseMassInfo').'</td></tr>';
+print '</td>';
+$columns = array('name' => 'ThirdParty', 'field' => 'RechercheEntrepriseMassField', 'oldvalue' => 'RechercheEntrepriseMassCurrent', 'newvalue' => 'RechercheEntrepriseMassProposed', 'info' => 'RechercheEntrepriseMassInfo');
+if ($withscore) {
+	$columns['score'] = 'RechercheEntrepriseMassScore';
+}
+foreach ($columns as $key => $label) {
+	print getTitleFieldOfList($label, 0, $baseurl, $key, '', '&operation='.$operation, '', $proposalsort[0], $proposalsort[1], $key == 'score' ? 'center ' : '');
+}
+print '</tr>';
 foreach ($rows as $row) {
 	$static->id = (int) $row->fk_soc;
 	$static->name = $row->name;
@@ -256,10 +282,14 @@ foreach ($rows as $row) {
 	print '<td>'.($row->field ? $langs->trans('RechercheEntrepriseMassField'.ucfirst($row->field)) : '').'</td>';
 	print '<td>'.dol_escape_htmltag($massaction->label($row->field, $row->old_value)).'</td>';
 	print '<td><strong>'.dol_escape_htmltag($massaction->label($row->field, $row->new_value)).'</strong></td>';
-	print '<td>'.dol_escape_htmltag($row->info).'</td></tr>';
+	print '<td>'.dol_escape_htmltag($row->info).'</td>';
+	if ($withscore) {
+		print '<td class="center nowraponall">'.($row->score === null ? '' : ((int) $row->score).' %').'</td>';
+	}
+	print '</tr>';
 }
 if (!$rows) {
-	print '<tr class="oddeven"><td colspan="6" class="opacitymedium">'.$langs->trans('RechercheEntrepriseMassNoResult').'</td></tr>';
+	print '<tr class="oddeven"><td colspan="'.(count($columns) + 1).'" class="opacitymedium">'.$langs->trans('RechercheEntrepriseMassNoResult').'</td></tr>';
 }
 print '</table></div>';
 print rechercheentreprisePagination($pageurl, 'page', $page, $limit, $nbrows);
@@ -277,8 +307,12 @@ if ($operation == RechercheEntrepriseMassAction::FIND) {
 		print '<form method="POST" action="'.dol_escape_htmltag($pageurl).'" class="re_form" id="re_unknown" data-confirm="'.dol_escape_htmltag($langs->transnoentitiesnoconv('RechercheEntrepriseMassConfirmPrivate', '%s')).'">';
 		print '<input type="hidden" name="token" value="'.newToken().'">';
 		print '<input type="hidden" name="action" value="markprivate">';
-		print '<div class="div-table-responsive"><table class="noborder centpercent"><tr class="liste_titre"><td class="center" style="width: 40px"><input type="checkbox" class="re_checkall" title="'.dol_escape_htmltag($langs->trans('RechercheEntrepriseMassCheckAll')).'" aria-label="'.dol_escape_htmltag($langs->trans('RechercheEntrepriseMassCheckAll')).'"></td><td>'.$langs->trans('ThirdParty').'</td><td>'.$langs->trans('Town').'</td></tr>';
-		foreach ($massaction->fetchUnknown($limit, $unknownpage * $limit) as $row) {
+		print '<div class="div-table-responsive"><table class="noborder centpercent"><tr class="liste_titre"><td class="center" style="width: 40px"><input type="checkbox" class="re_checkall" title="'.dol_escape_htmltag($langs->trans('RechercheEntrepriseMassCheckAll')).'" aria-label="'.dol_escape_htmltag($langs->trans('RechercheEntrepriseMassCheckAll')).'"></td>';
+		foreach (array('unknownname' => 'ThirdParty', 'unknowntown' => 'Town') as $key => $label) {
+			print getTitleFieldOfList($label, 0, $baseurl, $key, '', '&operation='.$operation, '', $unknownsort[0], $unknownsort[1]);
+		}
+		print '</tr>';
+		foreach ($massaction->fetchUnknown($limit, $unknownpage * $limit, $unknownsort[0], $unknownsort[1]) as $row) {
 			$static->id = (int) $row->rowid;
 			$static->name = $row->name;
 			$static->status = 1;
