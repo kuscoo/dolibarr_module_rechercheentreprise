@@ -106,3 +106,24 @@ function rechercheentreprisePagination($url, $param, $page, $limit, $total)
 	}
 	return $out.'</div>';
 }
+
+/**
+ * Explication du taux de correspondance de l'action « Retrouver les SIREN/SIRET »
+ *
+ * @return string	HTML
+ */
+function rechercheentrepriseScoreHelp()
+{
+	global $langs;
+
+	dol_include_once('/rechercheentreprise/class/rechercheentreprisemassaction.class.php');
+
+	$out = '<div class="info" id="re_score_help"><strong>'.$langs->trans('RechercheEntrepriseMassScore').'</strong><br>';
+	$out .= $langs->trans('RechercheEntrepriseScoreIntro').'<ul>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreName', RechercheEntrepriseMassAction::SCORE_NAME).'</li>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreZip', RechercheEntrepriseMassAction::SCORE_ZIP).'</li>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreTown', RechercheEntrepriseMassAction::SCORE_TOWN).'</li>';
+	$out .= '<li>'.$langs->trans('RechercheEntrepriseScoreAddress', RechercheEntrepriseMassAction::SCORE_ADDRESS, RechercheEntrepriseMassAction::SCORE_STREET).'</li>';
+	$out .= '</ul>'.$langs->trans('RechercheEntrepriseScoreNote', RechercheEntrepriseMassAction::SCORE_NAME).'</div>';
+	return $out;
+}

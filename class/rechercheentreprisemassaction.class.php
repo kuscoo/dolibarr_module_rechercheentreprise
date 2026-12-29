@@ -73,6 +73,24 @@ class RechercheEntrepriseMassAction
 		'status' => 'status',
 	);
 
+	/** Formes juridiques ignorées pour comparer deux noms */
+	const LEGAL_WORDS = 'SA SARL SAS SASU EURL EI EIRL SCI SNC SCP SCM SCOP SCIC SCEA SELARL SELAS GIE GAEC EARL STE SOCIETE ASSOCIATION ASSOC ASSO';
+
+	/** Abréviations d'adresse */
+	const ADDRESS_WORDS = array(
+		'AV' => 'AVENUE', 'AVE' => 'AVENUE', 'BD' => 'BOULEVARD', 'BLD' => 'BOULEVARD', 'BVD' => 'BOULEVARD', 'PL' => 'PLACE', 'CHE' => 'CHEMIN', 'CH' => 'CHEMIN',
+		'RTE' => 'ROUTE', 'IMP' => 'IMPASSE', 'ALL' => 'ALLEE', 'SQ' => 'SQUARE', 'PASS' => 'PASSAGE', 'FG' => 'FAUBOURG', 'FBG' => 'FAUBOURG', 'RES' => 'RESIDENCE',
+		'BAT' => 'BATIMENT', 'ST' => 'SAINT', 'STE' => 'SAINTE', 'DR' => 'DOCTEUR', 'GAL' => 'GENERAL', 'GEN' => 'GENERAL', 'MAL' => 'MARECHAL', 'CDT' => 'COMMANDANT',
+		'PDT' => 'PRESIDENT', 'PROF' => 'PROFESSEUR', 'B' => 'BIS', 'T' => 'TER',
+	);
+
+	/** Taux de correspondance : points de chaque critère, 100 au total */
+	const SCORE_NAME = 50;
+	const SCORE_ZIP = 15;
+	const SCORE_TOWN = 15;
+	const SCORE_ADDRESS = 20;
+	const SCORE_STREET = 10;	// Même voie, mais autre numéro
+
 	/** @var DoliDB */
 	private $db;
 	/** @var RechercheEntrepriseApi */
@@ -272,7 +290,7 @@ class RechercheEntrepriseMassAction
 	{
 		$result = array('lastid' => $lastid, 'processed' => 0, 'done' => false, 'error' => 0);
 
-		$select = "s.rowid, s.nom as name, s.zip, s.siren, s.siret, s.ape, s.tva_intra, s.idprof6, s.fk_forme_juridique, s.fk_effectif, s.fk_typent";
+		$select = "s.rowid, s.nom as name, s.address, s.zip, s.town, s.siren, s.siret, s.ape, s.tva_intra, s.idprof6, s.fk_forme_juridique, s.fk_effectif, s.fk_typent";
 		$sql = $this->sqlThirdparties($select, $this->sqlOperation($operation, $ids), $scope)." AND s.rowid > ".((int) $lastid);
 		$resql = $this->db->query($sql.$this->db->order('s.rowid', 'ASC').$this->db->plimit(self::BATCH));
 		if (!$resql) {
@@ -425,13 +443,17 @@ class RechercheEntrepriseMassAction
 
 		$proposals = array();
 		foreach ($this->api->search($params) as $company) {
-			$establishment = $company['siege'] ?? array();
-			if ($zip && ($establishment['code_postal'] ?? '') !== $zip) {
-				foreach ($company['matching_etablissements'] ?? array() as $candidate) {
-					if (($candidate['code_postal'] ?? '') === $zip && ($candidate['etat_administratif'] ?? '') == 'A') {
-						$establishment = $candidate;
-						break;
-					}
+			// Établissement ouvert qui correspond le mieux, le siège à égalité
+			$establishment = array();
+			$score = -1;
+			foreach (array_merge(array($company['siege'] ?? array()), $company['matching_etablissements'] ?? array()) as $candidate) {
+				if (($candidate['etat_administratif'] ?? '') != 'A') {
+					continue;
+				}
+				$candidatescore = self::score($row, $company, $candidate);
+				if ($candidatescore > $score) {
+					$establishment = $candidate;
+					$score = $candidatescore;
 				}
 			}
 			$siret = RechercheEntrepriseApi::text($establishment['siret'] ?? '');
@@ -439,9 +461,8 @@ class RechercheEntrepriseMassAction
 				continue;
 			}
 			$apiname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
-			similar_text(self::normalizeName($name), self::normalizeName($apiname), $percent);
 			$info = $apiname.' - '.RechercheEntrepriseApi::text($establishment['adresse'] ?? '');
-			$proposals[] = array('field' => 'siret', 'old' => '', 'new' => $siret, 'info' => $info, 'score' => (int) round($percent));
+			$proposals[] = array('field' => 'siret', 'old' => '', 'new' => $siret, 'info' => $info, 'score' => $score);
 		}
 
 		return $proposals ? $proposals : array($this->info('RechercheEntrepriseMassNoMatch'));
@@ -472,6 +493,130 @@ class RechercheEntrepriseMassAction
 	private static function normalizeName($name)
 	{
 		return trim(preg_replace('/[^A-Z0-9]+/', ' ', strtoupper(dol_string_unaccent($name))));
+	}
+
+	/**
+	 * @param	string	$name	Nom
+	 * @return	string			Forme comparable, sans forme juridique
+	 */
+	private static function compareName($name)
+	{
+		$name = self::normalizeName(preg_replace('/\.(?=\w(\.|\b))|(?<=\b\w)\./u', '', $name)); // S.A.R.L.
+		$words = array_diff(explode(' ', $name), explode(' ', self::LEGAL_WORDS));
+		return $words ? implode(' ', $words) : $name;
+	}
+
+	/**
+	 * @param	string	$address	Adresse
+	 * @return	string				Forme comparable, sans abréviation
+	 */
+	private static function compareAddress($address)
+	{
+		$words = explode(' ', self::normalizeName(preg_replace('/(\d)(bis|ter|quater|[a-z])\b/i', '$1 $2', $address)));
+		foreach ($words as $i => $word) {
+			// B et T ne valent « bis » et « ter » qu'après un numéro
+			if (isset(self::ADDRESS_WORDS[$word]) && (strlen($word) > 1 || ($i > 0 && ctype_digit($words[$i - 1])))) {
+				$words[$i] = self::ADDRESS_WORDS[$word];
+			}
+		}
+		return implode(' ', $words);
+	}
+
+	/**
+	 * Un complément en plus ou en moins avant ou après la voie n'est pas un écart
+	 *
+	 * @param	string	$current	Adresse du tiers
+	 * @param	string	$official	Adresse de l'API
+	 * @return	bool
+	 */
+	private static function isSameAddress($current, $official)
+	{
+		$current = ' '.self::compareAddress($current).' ';
+		$official = ' '.self::compareAddress($official).' ';
+		// La partie commune doit contenir un numéro et une voie : « 9 RUE X »
+		return $current === $official || strpos($current, $official) !== false
+			|| (preg_match('/ \d+ (\S+ )*[A-Z]{2,} [A-Z]/', $current) && strpos($official, $current) !== false);
+	}
+
+	/**
+	 * @param	string	$town	Ville
+	 * @return	string			Forme comparable, sans Cedex ni arrondissement
+	 */
+	private static function compareTown($town)
+	{
+		return preg_replace(array('/\s*CEDEX.*$/', '/\s+\d+\s*(ER|E|EME)?$/', '/\bSTE\b/', '/\bST\b/'), array('', '', 'SAINTE', 'SAINT'), self::normalizeName($town));
+	}
+
+	/**
+	 * Ressemblance de deux noms, quel que soit l'ordre des mots
+	 *
+	 * @param	string	$name1	Forme comparable
+	 * @param	string	$name2	Forme comparable
+	 * @return	float			De 0 à 1
+	 */
+	private static function similarity($name1, $name2)
+	{
+		$sorted = array();
+		foreach (array($name1, $name2) as $name) {
+			$words = explode(' ', $name);
+			sort($words);
+			$sorted[] = implode(' ', $words);
+		}
+		similar_text($name1, $name2, $percent);
+		similar_text($sorted[0], $sorted[1], $sortedpercent);
+		return max($percent, $sortedpercent) / 100;
+	}
+
+	/**
+	 * Taux de correspondance entre un tiers et un établissement.
+	 * Une information absente de la fiche du tiers ne rapporte aucun point : elle ne peut pas être vérifiée.
+	 *
+	 * @param	stdClass				$row			Tiers
+	 * @param	array<string,mixed>		$company		Entreprise de l'API
+	 * @param	array<string,mixed>		$establishment	Établissement de l'API
+	 * @return	int										De 0 à 100
+	 */
+	private static function score($row, $company, $establishment)
+	{
+		// Nom : le plus ressemblant des noms connus de l'API
+		$fullname = RechercheEntrepriseApi::text($company['nom_complet'] ?? '');
+		$names = array_merge(
+			array($fullname, preg_replace('/\s*\(.*\)/', '', $fullname), $company['nom_raison_sociale'] ?? '', $company['sigle'] ?? '', $establishment['nom_commercial'] ?? ''),
+			(array) ($establishment['liste_enseignes'] ?? array())
+		);
+		$similarity = 0;
+		foreach ($names as $name) {
+			$name = self::compareName(RechercheEntrepriseApi::text($name));
+			if ($name !== '') {
+				$similarity = max($similarity, self::similarity(self::compareName((string) $row->name), $name));
+			}
+		}
+		$score = self::SCORE_NAME * $similarity;
+
+		$address = RechercheEntrepriseApi::address($establishment);
+		$zip = preg_replace('/\s/', '', (string) $row->zip);
+		if ($zip !== '' && in_array($zip, array($address['zip'], RechercheEntrepriseApi::text($establishment['code_postal'] ?? '')), true)) {
+			$score += self::SCORE_ZIP;
+		}
+		$town = self::compareTown((string) $row->town);
+		if ($town !== '' && in_array($town, array(self::compareTown($address['town']), self::compareTown(RechercheEntrepriseApi::text($establishment['libelle_commune'] ?? ''))), true)) {
+			$score += self::SCORE_TOWN;
+		}
+		if (trim((string) $row->address) !== '' && $address['address'] !== '') {
+			if (self::isSameAddress((string) $row->address, $address['address'])) {
+				$score += self::SCORE_ADDRESS;
+			} else {
+				// Même voie : comparaison sans les numéros
+				$streets = array();
+				foreach (array((string) $row->address, $address['address']) as $street) {
+					$streets[] = trim(preg_replace('/\s*\b\d+( (BIS|TER|QUATER))?\b\s*/', ' ', self::compareAddress($street)));
+				}
+				if (self::similarity($streets[0], $streets[1]) >= 0.85) {
+					$score += self::SCORE_STREET;
+				}
+			}
+		}
+		return (int) round($score);
 	}
 
 	/**

@@ -158,6 +158,8 @@ print dol_get_fiche_head($head, 'settings', $langs->trans($page_name), -1, "rech
 
 print $formSetup->generateOutput(true);
 
+print '<br>'.rechercheentrepriseScoreHelp();
+
 print dol_get_fiche_end();
 
 llxFooter();
