@@ -3,10 +3,10 @@
  * Copyright (C) 2018-2019  Nicolas ZABOURI         <info@inovea-conseil.com>
  * Copyright (C) 2019-2020  Frédéric France         <frederic.france@netlogic.fr>
  * Copyright (C) 2023 SuperAdmin
- * Copyright (C) 2026 kuscoo <https://github.com/kuscoo>
+ * Copyright (C) 2026 Kusco <https://github.com/kuscoo>
  *
  * Based on Fetch Annuaires 1.3 by Herm Bru (https://sourceforge.net/projects/fetch-annuaires/).
- * Modified by kuscoo since 2026-12-28, see ChangeLog.md.
+ * Modified by Kusco since 2026-12-28, see ChangeLog.md.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -50,7 +50,7 @@ class modRechercheEntreprise extends DolibarrModules
 
 		// Id for module (must be unique).
 		// Use here a free id (See in Home -> System information -> Dolibarr for list of used modules id).
-		$this->numero = 173333;
+		$this->numero = 210490;
 
 		// Key text used to identify module (for permissions, menus, etc...)
 		$this->rights_class = 'rechercheentreprise';
@@ -73,7 +73,7 @@ class modRechercheEntreprise extends DolibarrModules
 		$this->descriptionlong = "RechercheEntrepriseDescription";
 
 		// Author
-		$this->editor_name = 'kuscoo';
+		$this->editor_name = 'Kusco';
 		$this->editor_url = 'https://github.com/kuscoo/dolibarr_module_rechercheentreprise';
 
 		// Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated', 'experimental_deprecated' or a version string like 'x.y.z'
