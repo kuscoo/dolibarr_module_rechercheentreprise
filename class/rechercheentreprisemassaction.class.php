@@ -370,14 +370,19 @@ class RechercheEntrepriseMassAction
 			return $this->analyzeDifferences($row, $company, $establishment);
 		}
 
-		$naf = RechercheEntrepriseApi::text($establishment['activite_principale_naf25'] ?? '') ?: RechercheEntrepriseApi::text($company['activite_principale_naf25'] ?? '');
+		// Dolibarr enregistre le code NAF sans point (5 caractères) et l'ajoute à l'affichage
+		$naf = self::normalizeNaf(RechercheEntrepriseApi::text($establishment['activite_principale_naf25'] ?? '') ?: RechercheEntrepriseApi::text($company['activite_principale_naf25'] ?? ''));
 		if ($operation == self::NAF) {
 			$current = trim((string) $row->ape);
 			if ($naf === '') {
 				return array($this->info('RechercheEntrepriseMassNoNaf', $current));
 			}
-			if (self::normalizeNaf($current) === self::normalizeNaf($naf)) {
+			if ($current === $naf) {
 				return array();
+			}
+			if (self::normalizeNaf($current) === $naf) {
+				// Bon code, mais enregistré avec un point
+				return array(array('field' => 'ape', 'old' => (string) $row->ape, 'new' => $naf, 'info' => $langs->transnoentitiesnoconv('RechercheEntrepriseMassNafFormat')));
 			}
 			$former = RechercheEntrepriseApi::text($establishment['activite_principale'] ?? '') ?: RechercheEntrepriseApi::text($company['activite_principale'] ?? '');
 			$info = ($former !== '' && self::normalizeNaf($former) !== self::normalizeNaf($current)) ? $langs->transnoentitiesnoconv('RechercheEntrepriseMassNafDiffers', $former) : '';
@@ -583,7 +588,7 @@ class RechercheEntrepriseMassAction
 
 	/**
 	 * @param	string	$naf	Code NAF, avec ou sans point
-	 * @return	string
+	 * @return	string			Code sans point, comme dans la base de Dolibarr
 	 */
 	private static function normalizeNaf($naf)
 	{
