@@ -73,7 +73,9 @@ if (!$user->admin || !isModEnabled('rechercheentreprise')) {
 $action = GETPOST('action', 'aZ09');
 $operation = GETPOST('operation', 'aZ09');
 if (!in_array($operation, RechercheEntrepriseMassAction::OPERATIONS, true)) {
-	$operation = RechercheEntrepriseMassAction::FILL;
+	// Sans action choisie, la page affiche seulement le tableau des actions
+	$operation = '';
+	$action = '';
 }
 $scope = GETPOST('scope', 'aZ09');
 $toselect = array_filter(array_map('intval', (array) GETPOST('toselect', 'array')));
@@ -82,7 +84,8 @@ $unknownpage = max(0, GETPOSTINT('unknownpage'));
 $limit = 100;
 
 $massaction = new RechercheEntrepriseMassAction($db);
-$pageurl = dol_buildpath('/rechercheentreprise/admin/massactions.php', 1).'?operation='.$operation;
+$baseurl = dol_buildpath('/rechercheentreprise/admin/massactions.php', 1);
+$pageurl = $baseurl.'?operation='.$operation;
 
 
 /*
@@ -96,6 +99,9 @@ if (($action == 'start' || $action == 'batch') && $_SERVER['REQUEST_METHOD'] == 
 		$result = array('total' => $massaction->countToAnalyze($operation, $scope, $ids), 'error' => $ok ? 0 : 500);
 	} else {
 		$result = $massaction->analyzeBatch($operation, $scope, GETPOSTINT('lastid'), $ids);
+		if ($result['done'] && !$ids) {
+			$massaction->setLastAnalysis($operation);
+		}
 	}
 	top_httphead('application/json');
 	print json_encode($result);
@@ -168,13 +174,37 @@ print dol_get_fiche_head(rechercheentrepriseAdminPrepareHead(), 'massactions', $
 
 print '<p class="opacitymedium">'.$langs->trans('RechercheEntrepriseMassIntro').'</p>';
 
-// Choix de l'action
-print '<div class="tabsAction" style="text-align: left">';
-foreach (RechercheEntrepriseMassAction::OPERATIONS as $key) {
-	$url = dol_buildpath('/rechercheentreprise/admin/massactions.php', 1).'?operation='.$key;
-	print '<a class="butAction"'.($key == $operation ? ' aria-current="page"' : ' style="opacity: 0.55"').' href="'.dol_escape_htmltag($url).'">'.$langs->trans('RechercheEntrepriseMass'.ucfirst($key)).'</a>';
+if ($operation === '') {
+	// Tableau des actions
+	print '<div class="div-table-responsive"><table class="noborder centpercent"><tr class="liste_titre">';
+	print '<td>'.$langs->trans('Action').'</td>';
+	foreach (array('ToAnalyze', 'Pending', 'Info', 'Applied', 'LastAnalysis') as $key) {
+		print '<td class="center">'.$langs->trans('RechercheEntrepriseMassColumn'.$key).'</td>';
+	}
+	print '<td></td></tr>';
+	foreach (RechercheEntrepriseMassAction::OPERATIONS as $key) {
+		$label = $langs->trans('RechercheEntrepriseMass'.ucfirst($key));
+		$link = '<a href="'.dol_escape_htmltag($baseurl.'?operation='.$key).'">';
+		$date = $massaction->getLastAnalysis($key);
+		$nbpending = $massaction->countProposals($key, array(RechercheEntrepriseMassAction::STATUS_PENDING));
+		print '<tr class="oddeven"><td>'.$form->textwithpicto($link.$label.'</a>', $langs->trans('RechercheEntrepriseMass'.ucfirst($key).'Help')).'</td>';
+		print '<td class="center">'.$massaction->countToAnalyze($key, 'all').'</td>';
+		print '<td class="center">'.($nbpending ? '<strong>'.$nbpending.'</strong>' : '0').'</td>';
+		print '<td class="center">'.$massaction->countProposals($key, array(RechercheEntrepriseMassAction::STATUS_INFO)).'</td>';
+		print '<td class="center">'.$massaction->countProposals($key, array(RechercheEntrepriseMassAction::STATUS_APPLIED)).'</td>';
+		print '<td class="center">'.($date ? dol_print_date($date, 'dayhour') : '-').'</td>';
+		print '<td class="right">'.$link.$langs->trans('RechercheEntrepriseMassOpen').'</a></td></tr>';
+	}
+	print '</table></div>';
+
+	print dol_get_fiche_end();
+
+	llxFooter();
+	$db->close();
+	exit;
 }
-print '</div>';
+
+print '<p><a href="'.dol_escape_htmltag($baseurl).'">'.img_picto('', 'back', 'class="pictofixedwidth"').$langs->trans('RechercheEntrepriseMassBack').'</a></p>';
 
 // Analyse
 print '<div class="info">'.$langs->trans('RechercheEntrepriseMass'.ucfirst($operation).'Help').'</div>';
@@ -186,9 +216,14 @@ foreach (array('Progress', 'Waiting', 'Failed', 'Stopped') as $key) {
 	$texts[lcfirst($key)] = $langs->transnoentitiesnoconv('RechercheEntrepriseMass'.$key, '%s', '%s');
 }
 print '<div id="re_analysis" data-url="'.dol_escape_htmltag($pageurl).'" data-token="'.currentToken().'" data-operation="'.$operation.'" data-texts="'.htmlspecialchars(json_encode($texts), ENT_QUOTES, 'UTF-8').'">';
+$operations = array();
+foreach (RechercheEntrepriseMassAction::OPERATIONS as $key) {
+	$operations[$key] = $langs->trans('RechercheEntrepriseMass'.ucfirst($key));
+}
+print $langs->trans('RechercheEntrepriseMassAction').' '.$form->selectarray('re_operation', $operations, $operation, 0, 0, 0, '', 0, 0, 0, '', 'minwidth300').' &nbsp; ';
 print $langs->trans('RechercheEntrepriseMassScope').' ';
 $scopes = array('all' => $langs->trans('RechercheEntrepriseMassScopeAll'), 'customer' => $langs->trans('RechercheEntrepriseMassScopeCustomer'), 'supplier' => $langs->trans('RechercheEntrepriseMassScopeSupplier'));
-print $form->selectarray('re_scope', $scopes, 'all');
+print $form->selectarray('re_scope', $scopes, 'all', 0, 0, 0, '', 0, 0, 0, '', 'minwidth200');
 print ' <button type="button" class="button" id="re_start">'.$langs->trans('RechercheEntrepriseMassAnalyze').'</button>';
 print ' <button type="button" class="button button-cancel" id="re_stop" style="display: none">'.$langs->trans('RechercheEntrepriseMassStop').'</button>';
 print ' <progress id="re_progress" value="0" max="1" hidden></progress> <span id="re_message" aria-live="polite"></span>';
