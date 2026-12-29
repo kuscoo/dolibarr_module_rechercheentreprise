@@ -442,19 +442,7 @@ class RechercheEntrepriseMassAction
 
 		$proposals = array();
 		foreach ($search['companies'] as $company) {
-			// Établissement ouvert qui correspond le mieux, le siège à égalité
-			$establishment = array();
-			$score = -1;
-			foreach (array_merge(array($company['siege'] ?? array()), $company['matching_etablissements'] ?? array()) as $candidate) {
-				if (($candidate['etat_administratif'] ?? '') != 'A') {
-					continue;
-				}
-				$candidatescore = self::score($row, $company, $candidate);
-				if ($candidatescore > $score) {
-					$establishment = $candidate;
-					$score = $candidatescore;
-				}
-			}
+			list($establishment, $score) = self::bestEstablishment($row, $company);
 			$siret = RechercheEntrepriseApi::text($establishment['siret'] ?? '');
 			if (!preg_match('/^\d{14}$/', $siret)) {
 				continue;
@@ -608,6 +596,45 @@ class RechercheEntrepriseMassAction
 	}
 
 	/**
+	 * Établissement ouvert qui correspond le mieux, le siège à égalité
+	 *
+	 * @param	stdClass				$row		Tiers
+	 * @param	array<string,mixed>		$company	Entreprise de l'API
+	 * @return	array{0:array<string,mixed>,1:int}	Établissement (vide si aucun) et taux de correspondance
+	 */
+	private static function bestEstablishment($row, $company)
+	{
+		$best = array(array(), -1);
+		foreach (array_merge(array($company['siege'] ?? array()), $company['matching_etablissements'] ?? array()) as $establishment) {
+			if (($establishment['etat_administratif'] ?? '') != 'A') {
+				continue;
+			}
+			$score = self::score($row, $company, $establishment);
+			if ($score > $best[1]) {
+				$best = array($establishment, $score);
+			}
+		}
+		return $best;
+	}
+
+	/**
+	 * L'API renvoie parfois des entreprises sans rapport avec le nom demandé
+	 *
+	 * @param	stdClass						$row		Tiers
+	 * @param	array<int,array<string,mixed>>	$companies	Entreprises de l'API
+	 * @return	bool										Au moins un nom ressemblant
+	 */
+	private static function hasSimilarName($row, $companies)
+	{
+		foreach ($companies as $company) {
+			if (self::bestEstablishment($row, $company)[1] >= self::SCORE_MIN_NAME) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Nom sans forme juridique : l'API ne trouve pas « SARL Boulangerie Martin »
 	 *
 	 * @param	string	$name	Nom du tiers
@@ -622,7 +649,7 @@ class RechercheEntrepriseMassAction
 	}
 
 	/**
-	 * Recherche par nom, élargie peu à peu tant que rien n'est trouvé :
+	 * Recherche par nom, élargie peu à peu tant qu'aucun nom ressemblant n'est trouvé :
 	 * nom et code postal, puis nom sans forme juridique, puis département (code Cedex ou voisin)
 	 *
 	 * @param	stdClass	$row	Tiers
@@ -634,18 +661,22 @@ class RechercheEntrepriseMassAction
 	{
 		$names = array_filter(array(trim((string) $row->name), self::withoutLegalForm(trim((string) $row->name))));
 		$params = array('etat_administratif' => 'A', 'per_page' => 3, 'limite_matching_etablissements' => 10);
+		$others = array();
 		foreach ($names as $name) {
 			$companies = $this->api->search(array('q' => dol_substr($name, 0, 100)) + $params + ($zip ? array('code_postal' => $zip) : array()));
-			if ($companies) {
+			if (self::hasSimilarName($row, $companies)) {
 				return array('companies' => $companies, 'widened' => false);
 			}
+			$others = $others ? $others : $companies;
 		}
 		if (!$zip) {
-			return array('companies' => array(), 'widened' => false);
+			return array('companies' => $others, 'widened' => false);
 		}
 		$department = substr($zip, 0, 2) == '20' ? '2A,2B' : substr($zip, 0, substr($zip, 0, 2) == '97' ? 3 : 2);
 		$params['per_page'] = 10;
-		return array('companies' => $this->api->search(array('q' => dol_substr(end($names), 0, 100), 'departement' => $department) + $params), 'widened' => true);
+		$companies = $this->api->search(array('q' => dol_substr(end($names), 0, 100), 'departement' => $department) + $params);
+		// À défaut, on garde les premiers résultats : l'entreprise a pu changer de nom
+		return self::hasSimilarName($row, $companies) || !$others ? array('companies' => $companies, 'widened' => true) : array('companies' => $others, 'widened' => false);
 	}
 
 	/**
