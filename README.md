@@ -42,7 +42,9 @@ Les particuliers (type « Particulier », ou tiers lié à un adhérent personne
 
 ## Limites
 - La recherche ne porte que sur les entreprises et associations françaises.
-- L'API est limitée à 7 requêtes par seconde et par adresse IP. Le module ne contrôle pas cette limite, qui peut être atteinte si de nombreux utilisateurs partagent la même connexion.
+- L'API est limitée à 7 requêtes par seconde et par adresse IP :
+  - une action de masse envoie ses requêtes l'une après l'autre, 5 par seconde au maximum, même quand un tiers en demande plusieurs. Si l'API signale malgré tout que la limite est atteinte, l'analyse attend 5 secondes puis reprend.
+  - depuis une fiche tiers, chaque recherche part du navigateur de l'utilisateur, sans limitation par le module. La limite peut être atteinte si de nombreux utilisateurs partagent la même connexion ; un message l'indique alors.
 - L'API ne donne pas accès à toute la base Sirene : la liste des établissements d'une entreprise peut être incomplète.
 
 ## Données utilisées
