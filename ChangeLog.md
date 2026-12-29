@@ -18,6 +18,7 @@
 - Use the new NAF 2025 code instead of the former one.
 - Fix the address: repetition index (B, T...), special distribution (PO box) and Cedex were lost or duplicated.
 - Use the trade name of an establishment when it has no sign.
+- Ignore the values masked by the API ([ND], [NON-DIFFUSIBLE], [PROTÉGÉ]) and keep what is already entered instead.
 - Replacing an establishment no longer resets the other fields being edited.
 - Rewrite the script filling the third-party card as readable source code (js/rechercheentreprise_form.js).
 - Fork based on Fetch Annuaires 1.3 by Herm Bru (2026-12-28). Version numbers continue from it.

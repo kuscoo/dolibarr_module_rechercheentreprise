@@ -25,9 +25,9 @@ import { applyCase } from "./rechercheentreprise_case.js";
 
 const PREFIX = "RECHERCHEENTREPRISE_";
 
-/** Texte d'une donnée de l'API : vide si elle manque ou si l'entreprise a demandé à la masquer ([ND]) */
+/** Texte d'une donnée de l'API : vide si elle manque ou si elle est masquée ([ND], [NON-DIFFUSIBLE], [PROTÉGÉ]) */
 export function text(value) {
-	return String(value ?? "").replace(/\[ND\]/g, "").replace(/\s+/g, " ").trim();
+	return String(value ?? "").replace(/\[(ND|NON[- ]DIFFUSIBLE|PROT[ÉE]G[ÉE]E?)\]/g, "").replace(/\s+/g, " ").trim();
 }
 
 function join(...values) {
@@ -281,11 +281,13 @@ export default class ThirdpartyForm {
 		this.setValue("idprof1", data.siren);
 		this.setValue("idprof2", data.siret);
 		if (data.naf || oldSiret !== data.siret) this.setValue("idprof3", data.naf);
-		this.setValue("name", data.name);
 		this.setValue("name_alias", data.alias);
-		this.setValue("address", data.address);
-		this.setValue("zipcode", data.zip);
-		this.setValue("town", data.town);
+		// Donnée absente ou masquée : on garde la saisie, sauf si elle décrit un autre établissement
+		const replaced = oldSiret && oldSiret !== data.siret;
+		if (data.name) this.setValue("name", data.name);
+		if (data.address || replaced) this.setValue("address", data.address);
+		if (data.zip || replaced) this.setValue("zipcode", data.zip);
+		if (data.town || replaced) this.setValue("town", data.town);
 		if (!this.select("state_id", this.conf.states?.[data.state] ?? 0)) this.select("state_id", 0);
 
 		// Champs complémentaires : seulement s'ils sont vides
