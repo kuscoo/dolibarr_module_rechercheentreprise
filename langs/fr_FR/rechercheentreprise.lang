@@ -106,3 +106,14 @@ RechercheEntrepriseFormWorkforceMissing = Tranche d'effectif absente du dictionn
 RechercheEntrepriseFormTypeMissing = Type de tiers absent du dictionnaire : champ laissé vide.
 RechercheEntrepriseFormCheckCountry = Vérifiez le pays du tiers.
 RechercheEntrepriseFormCheckKept = Les champs déjà remplis (TVA, RNA, forme juridique, effectif, type) ont été conservés : vérifiez-les.
+
+#
+# Casse
+#
+RECHERCHEENTREPRISE_CASE_TITLE = Casse
+RECHERCHEENTREPRISE_CASE_NAME = Nom et nom alternatif
+RECHERCHEENTREPRISE_CASE_ADDRESS = Adresse et ville
+RechercheEntrepriseCaseTitle = Majuscules initiales (Boulangerie Martin, 9 rue du Colonel Avia)
+RechercheEntrepriseCaseSentence = Première lettre seulement (Boulangerie martin)
+RechercheEntrepriseCaseRaw = Tel quel, en majuscules (BOULANGERIE MARTIN)
+RechercheEntrepriseCaseHelp = Les sigles courants (SARL, SCI...) restent en majuscules. Les options MAIN_ALL_TO_UPPER, MAIN_FIRST_TO_UPPER et MAIN_ALL_TOWN_TO_UPPER de Dolibarr s'appliquent ensuite, à l'enregistrement du tiers.

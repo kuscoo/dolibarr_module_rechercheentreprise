@@ -130,6 +130,9 @@ class ActionsRechercheEntreprise
 			foreach (array('ANNUAIRE_ID', 'NB_BY_PAGE', 'NB_ETABLISSEMENT', 'ACTIF_ONLY', 'RADIUS') as $name) {
 				print '<input id="RECHERCHEENTREPRISE_'.$name.'" value="'.dol_escape_htmltag(getDolGlobalString('RECHERCHEENTREPRISE_'.$name)).'">';
 			}
+			foreach (array('CASE_NAME', 'CASE_ADDRESS') as $name) {
+				print '<input id="RECHERCHEENTREPRISE_'.$name.'" value="'.dol_escape_htmltag(getDolGlobalString('RECHERCHEENTREPRISE_'.$name, 'title')).'">';
+			}
 			print '<input id="RECHERCHEENTREPRISE_FORM_DATA" value="'.htmlspecialchars(json_encode($formdata), ENT_QUOTES, 'UTF-8').'">';
 			print '<script type="module" src="../custom/rechercheentreprise/js/'.$this->pathJS.'doli_annuaires.js"></script>';
 			print '</fieldset>';

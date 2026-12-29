@@ -99,3 +99,14 @@ RechercheEntrepriseFormWorkforceMissing = Workforce range is not in the dictiona
 RechercheEntrepriseFormTypeMissing = Third-party type is not in the dictionary: field left empty.
 RechercheEntrepriseFormCheckCountry = Check the country of the third party.
 RechercheEntrepriseFormCheckKept = Fields already filled (VAT, RNA, legal form, workforce, type) were kept: please check them.
+
+#
+# Letter case
+#
+RECHERCHEENTREPRISE_CASE_TITLE = Letter case
+RECHERCHEENTREPRISE_CASE_NAME = Name and alias
+RECHERCHEENTREPRISE_CASE_ADDRESS = Address and city
+RechercheEntrepriseCaseTitle = Capitalized words (Boulangerie Martin, 9 rue du Colonel Avia)
+RechercheEntrepriseCaseSentence = First letter only (Boulangerie martin)
+RechercheEntrepriseCaseRaw = As is, in upper case (BOULANGERIE MARTIN)
+RechercheEntrepriseCaseHelp = Common acronyms (SARL, SCI...) stay in upper case. The Dolibarr options MAIN_ALL_TO_UPPER, MAIN_FIRST_TO_UPPER and MAIN_ALL_TOWN_TO_UPPER are applied afterwards, when the third party is saved.

@@ -21,6 +21,8 @@
  * triggerElements, initialData() et exportDataHandler().
  */
 
+import { applyCase } from "./rechercheentreprise_case.js";
+
 const PREFIX = "RECHERCHEENTREPRISE_";
 
 /** Texte d'une donnée de l'API : vide si elle manque ou si l'entreprise a demandé à la masquer ([ND]) */
@@ -269,6 +271,10 @@ export default class ThirdpartyForm {
 			event.preventDefault();
 			return;
 		}
+
+		const acronyms = [text(company.sigle)];
+		for (const key of ["name", "alias"]) data[key] = applyCase(data[key], readConf("CASE_NAME"), acronyms);
+		for (const key of ["address", "town"]) data[key] = applyCase(data[key], readConf("CASE_ADDRESS"), acronyms);
 
 		// Identité de l'établissement choisi : toujours remplacée
 		this.setValue("idprof1", data.siren);

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Choose the letter case of the name and of the address in the setup page. Default is now capitalized words instead of upper case.
 - Fix SIREN, SIRET and NAF left empty when the State/Province field is hidden (SOCIETE_DISABLE_STATE) or when no country is selected.
 - Fix the state not found when its code is not displayed in the list (MAIN_SHOW_STATE_CODE).
 - Fill the VAT number given by the API, the RNA number, the legal form, the workforce and the third-party type, only when these fields are empty.
