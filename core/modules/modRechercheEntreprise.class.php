@@ -79,7 +79,8 @@ class modRechercheEntreprise extends DolibarrModules
 		// Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated', 'experimental_deprecated' or a version string like 'x.y.z'
 		$this->version = '1.4';
 		// Url to the file with your last numberversion of this module
-		//$this->url_last_version = 'http://www.example.com/versionmodule.txt';
+		// Keep commented while the GitHub repository is private: GitHub answers "404: Not Found", that Dolibarr would show as a new version
+		//$this->url_last_version = 'https://raw.githubusercontent.com/kuscoo/dolibarr_module_rechercheentreprise/main/VERSION';
 
 		// Key used in llx_const table to save module status enabled/disabled (where RECHERCHEENTREPRISE is value of property name of module in uppercase)
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
